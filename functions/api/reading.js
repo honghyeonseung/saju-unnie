@@ -195,11 +195,19 @@ var require_reading = __commonJS({
       }
       return json({ code: lastCode === "quota" ? "rate_limited" : lastCode }, lastCode === "quota" ? 429 : 502);
     }
-    async function primed(stream) {
+    async function primed(stream, waitMs = 25e3) {
       const reader = stream.getReader();
       const first = [];
+      const deadline = Date.now() + waitMs;
       for (; ; ) {
-        const { value, done } = await reader.read();
+        const left = deadline - Date.now();
+        const r = left > 0 ? await Promise.race([reader.read(), new Promise((ok) => setTimeout(() => ok({ timeout: true }), left))]) : { timeout: true };
+        if (r.timeout) {
+          reader.cancel().catch(() => {
+          });
+          return null;
+        }
+        const { value, done } = r;
         if (done) {
           if (!first.length) return null;
           break;
@@ -290,25 +298,29 @@ var require_reading = __commonJS({
           const models = (await geminiModels(env)).slice(0, 6);
           let code = "upstream_error";
           for (const model of models) {
-            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
+            const ask = (gc) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
               method: "POST",
               headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
-              body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: maxTokens, temperature: 0.9 } })
+              body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: gc })
             });
+            const base = { maxOutputTokens: maxTokens + 4e3, temperature: 0.9 };
+            let res = await ask({ ...base, thinkingConfig: { thinkingLevel: "low" } });
+            if (res.status === 400) res = await ask({ ...base, thinkingConfig: { thinkingBudget: 512 } });
+            if (res.status === 400) res = await ask(base);
             if (res.ok && res.body) {
               const st = await primed(sseToText(res.body, (ev) => (ev.candidates && ev.candidates[0] && ev.candidates[0].content && ev.candidates[0].content.parts || []).map((x) => x.thought ? "" : x.text || "").join("")));
               if (st) {
                 note({ p, model, ok: true });
                 return { stream: st };
               }
-              note({ p, model, empty: true });
+              note({ p, model, empty_or_slow: true });
               continue;
             }
             const txt = (await res.text().catch(() => "")).slice(0, 220);
             note({ p, model, status: res.status, error: txt });
             if (res.status === 404 && geminiCache) geminiCache.list = geminiCache.list.filter((x) => x !== model);
             if (res.status === 429) code = "quota";
-            if (res.status === 400 || res.status === 401 || res.status === 403) return { code: "upstream_error" };
+            if (res.status === 401 || res.status === 403) return { code: "upstream_error" };
           }
           return { code };
         }
@@ -326,7 +338,7 @@ var require_reading = __commonJS({
                 note({ p, model, ok: true });
                 return { stream: st };
               }
-              note({ p, model, empty: true });
+              note({ p, model, empty_or_slow: true });
             } catch (e) {
               note({ p, model, error: String(e && e.message || e).slice(0, 220) });
             }
