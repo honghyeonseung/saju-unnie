@@ -48,7 +48,8 @@ ${JSON.stringify(data, null, 1)}
 === WRITE IN ${L.toUpperCase()} ONLY ===
 Write everything (headings included) in natural, native-sounding ${L}. No other language except a pillar in Chinese characters once in parentheses where useful.
 ${lang === "th" ? "Thai: neutral polite tone, do not end sentences with gendered particles (\u0E04\u0E23\u0E31\u0E1A/\u0E04\u0E48\u0E30).\n" : ""}${lang === "ko" ? 'Korean: friendly \uD574\uC694\uCCB4 ("~\uD574\uC694", "~\uC774\uC5D0\uC694"). Never \uBC18\uB9D0, never stiff \uBB38\uC5B4\uCCB4.\n' : ""}
-=== STRUCTURE (use exactly these 14 sections, each starting with "## " and an emoji) ===
+=== STRUCTURE (14 sections, each starting with "## ", a number and an emoji) ===
+The text after the dash (\u2014) in each line below is an instruction for you, NOT part of the heading. Write a short, catchy heading in ${L} for each section (e.g. in Korean "## 1. \u{1F338} \uB2F9\uC2E0\uC758 \uBCC4\uBA85\uACFC \uC138 \uC904 \uC694\uC57D"). Never copy these English lines into the answer.
 ## 1. Your nickname + 3-line summary \u2014 the nickname in bold, then the core in 3 short lines.
 ## 2. Born personality \u2014 outside vs inside.
 ## 3. What others don't know about you \u2014 3 specific everyday scenes they will recognise ("When a friend..., you...").
@@ -74,6 +75,8 @@ ${data.birth_time_known ? "" : "Birth time is unknown: do not use the hour pilla
 - No gender stereotypes. Address the person as "you"${data.name ? ` and use the name "${data.name}" 2-3 times naturally` : ""}.
 - Practical tips must be doable this month (a habit, a phrase to say, a money rule).
 - Total length: about ${lang === "ko" || lang === "ja" || lang === "zh" ? "5,000-6,500 characters" : "1,600-2,000 words"}. Finish all 14 sections.
+- Do not repeat the same sentence or the same reason twice. Every section must say something new.
+- Never put Chinese characters or English words inside ${L} sentences, except the pillar characters in parentheses.
 - Output only the manual (Markdown with "## " headings, **bold** for key phrases). No preamble, no closing notes.`;
     }
     function buildCompatPrompt(A, B, c, areas, lang) {
@@ -100,7 +103,8 @@ area scores: ${Object.entries(areas).map(([k, v]) => k + " " + v).join(", ")}
 === WRITE IN ${L.toUpperCase()} ONLY ===
 Write everything (headings included) in natural, native-sounding ${L}.
 ${lang === "th" ? "Thai: neutral polite tone, no gendered sentence particles.\n" : ""}${lang === "ko" ? "Korean: friendly \uD574\uC694\uCCB4. Never \uBC18\uB9D0, never stiff \uBB38\uC5B4\uCCB4.\n" : ""}
-=== STRUCTURE (exactly these 8 sections, each starting with "## " and an emoji) ===
+=== STRUCTURE (8 sections, each starting with "## ", a number and an emoji) ===
+The text after the dash (\u2014) is an instruction for you, NOT part of the heading. Write a short heading in ${L} for each section. Never copy these English lines into the answer.
 ## 1. Your couple nickname + 3-line summary \u2014 the nickname in bold.
 ## 2. First impression & attraction \u2014 what draws ${an} to ${bn} and the other way round.
 ## 3. How you talk \u2014 everyday conversation, one scene they will recognise.
@@ -262,13 +266,17 @@ var require_reading = __commonJS({
       } catch (e) {
       }
       const bad = /(image|tts|audio|live|embed|vision|learnlm|aqa|robotics|computer|native)/i;
-      const score = (n) => (/flash/i.test(n) ? 0 : /pro/i.test(n) ? 20 : 40) + (/lite/i.test(n) ? 5 : 0) + (/preview|exp/i.test(n) ? 3 : 0) + (/latest/i.test(n) ? -1 : 0) + (/gemma/i.test(n) ? 30 : 0);
-      let list = names.filter((n) => /gemini|gemma/i.test(n) && !bad.test(n)).sort((a, b) => score(a) - score(b));
+      const ver = (n) => {
+        const m2 = n.match(/(\d+(?:\.\d+)?)/);
+        return m2 ? parseFloat(m2[1]) : 0;
+      };
+      const fam = (n) => /gemma/i.test(n) ? 3 : /omni/i.test(n) ? 2 : /pro/i.test(n) ? 1.5 : /lite/i.test(n) ? 1 : /flash/i.test(n) ? 0 : 2;
+      let list = names.filter((n) => /gemini|gemma/i.test(n) && !bad.test(n) && !/latest/i.test(n)).sort((a, b) => fam(a) - fam(b) || ver(b) - ver(a) || (/preview|exp/i.test(a) ? 1 : 0) - (/preview|exp/i.test(b) ? 1 : 0));
       if (!list.length) list = ["gemini-flash-latest", "gemini-flash-lite-latest"];
       geminiCache = { t: Date.now(), list };
       return list;
     }
-    var WORKERS_MODELS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/deepseek-ai/deepseek-v4-flash-0731", "@cf/meta/llama-3.1-8b-instruct"];
+    var WORKERS_MODELS = ["@cf/deepseek-ai/deepseek-v4-flash-0731", "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-3.1-8b-instruct"];
     async function callProvider(p, env, prompt, maxTokens, log) {
       const note = (x) => {
         if (log) log.push(x);
@@ -279,7 +287,7 @@ var require_reading = __commonJS({
             note({ p, skip: "no GEMINI_API_KEY" });
             return { code: "skip" };
           }
-          const models = (await geminiModels(env)).slice(0, 5);
+          const models = (await geminiModels(env)).slice(0, 6);
           let code = "upstream_error";
           for (const model of models) {
             const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
@@ -298,6 +306,7 @@ var require_reading = __commonJS({
             }
             const txt = (await res.text().catch(() => "")).slice(0, 220);
             note({ p, model, status: res.status, error: txt });
+            if (res.status === 404 && geminiCache) geminiCache.list = geminiCache.list.filter((x) => x !== model);
             if (res.status === 429) code = "quota";
             if (res.status === 400 || res.status === 401 || res.status === 403) return { code: "upstream_error" };
           }
