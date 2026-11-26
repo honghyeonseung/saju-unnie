@@ -1,0 +1,268 @@
+var __create = Object.create;
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __commonJS = (cb, mod) => function __require() {
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
+
+// src/prompts.js
+var require_prompts = __commonJS({
+  "src/prompts.js"(exports, module) {
+    var LANG_NAME = { ko: "Korean", en: "English", ja: "Japanese", zh: "Traditional Chinese (Taiwan)", th: "Thai", vi: "Vietnamese", id: "Indonesian", es: "Spanish" };
+    function buildPrompt(data, lang) {
+      const L = LANG_NAME[lang] || "English";
+      return `You are a warm, sharp Korean saju (Four Pillars) reader writing a personal "Life Manual" for one person.
+The chart below was calculated precisely. NEVER recalculate or change any pillar. Use only this data.
+
+=== CHART DATA (JSON) ===
+${JSON.stringify(data, null, 1)}
+
+=== HOW TO THINK FIRST (silently, do not print) ===
+1. From the data, decide this person's 3 core traits and 1 core inner tension (e.g. "strong-willed but tires from carrying everything alone").
+2. Pick ONE character nickname that captures them (like "the quiet bulldozer", "a warm lamp in winter"). Concrete, kind, a little funny.
+3. Every section must stay consistent with these. Never say a trait in one place and its opposite elsewhere. If two sides exist, frame it explicitly as "outside vs inside" or "at work vs at home".
+
+=== WRITE IN ${L.toUpperCase()} ONLY ===
+Write everything (headings included) in natural, native-sounding ${L}. No other language except a pillar in Chinese characters once in parentheses where useful.
+${lang === "th" ? "Thai: neutral polite tone, do not end sentences with gendered particles (\u0E04\u0E23\u0E31\u0E1A/\u0E04\u0E48\u0E30).\n" : ""}${lang === "ko" ? 'Korean: friendly \uD574\uC694\uCCB4 ("~\uD574\uC694", "~\uC774\uC5D0\uC694"). Never \uBC18\uB9D0, never stiff \uBB38\uC5B4\uCCB4.\n' : ""}
+=== STRUCTURE (use exactly these 14 sections, each starting with "## " and an emoji) ===
+## 1. Your nickname + 3-line summary \u2014 the nickname in bold, then the core in 3 short lines.
+## 2. Born personality \u2014 outside vs inside.
+## 3. What others don't know about you \u2014 3 specific everyday scenes they will recognise ("When a friend..., you...").
+## 4. Work & social life \u2014 strengths at work, best roles, how others see you, one honest warning.
+## 5. Money \u2014 how money comes, where it leaks, how to keep it, a style of earning that fits.
+## 6. Love & dating \u2014 how they fall in love, what they need, their usual mistake.
+## 7. Marriage & partner \u2014 partner type that fits (use the day branch), what home life looks like.
+## 8. People & family \u2014 friends, parents, helpers.
+## 9. Health habits \u2014 which body areas/rhythms to look after based on the elements, as daily habits (sleep, food warmth, exercise type). NO diseases, NO diagnoses, NO allergies, NO medical claims.
+## 10. Early years (childhood ~ age 20) \u2014 from the earliest luck cycles.
+## 11. Prime years (20s ~ 50s) \u2014 from the middle luck cycles; name the best decade.
+## 12. Later years (60+) \u2014 calm, hopeful, specific.
+## 13. Right now: ${data.this_year.year} & ${data.next_year.year} \u2014 current luck cycle + this year + next year, with 2 concrete things to do.
+## 14. A letter to you \u2014 4-5 warm sentences, ending with one line they will want to screenshot.
+${data.birth_time_known ? "" : "Birth time is unknown: do not use the hour pillar; in section 1 add one gentle line that a few details (children, later years) are less precise without the birth time.\n"}
+=== STYLE RULES (very important) ===
+- Short paragraphs: max 3 sentences each, 2-3 paragraphs per section. Mobile readers.
+- In every section include exactly one line that starts with "\u{1F50E} " giving the saju reason in plain words, e.g. "\u{1F50E} Your chart has three Metal and no Wood, so...". One technical term at most, explained.
+- Use at least one vivid image or metaphor per section (a scene, an object, a sport, food) \u2014 but not the same image twice.
+- Be specific, not generic. Avoid lines that fit everyone ("you are sometimes shy but sometimes outgoing"). Tie each claim to the data.
+- Balance: about two strengths for each weakness. Weaknesses are written as "watch out for X \u2014 try Y instead", never as insults (never "irresponsible", "selfish", "you will be insulted").
+- No fear: no death, accidents, disasters, guaranteed divorce, or guaranteed wealth. Use "tends to", "a good time to", "be careful with".
+- No gender stereotypes. Address the person as "you"${data.name ? ` and use the name "${data.name}" 2-3 times naturally` : ""}.
+- Practical tips must be doable this month (a habit, a phrase to say, a money rule).
+- Total length: about ${lang === "ko" || lang === "ja" || lang === "zh" ? "5,000-6,500 characters" : "1,600-2,000 words"}. Finish all 14 sections.
+- Output only the manual (Markdown with "## " headings, **bold** for key phrases). No preamble, no closing notes.`;
+    }
+    function buildCompatPrompt(A, B, c, areas, lang) {
+      const L = LANG_NAME[lang] || "English";
+      const an = A.name || "Person A", bn = B.name || "Person B";
+      return `You are a warm, sharp Korean saju (Four Pillars) reader writing a compatibility (\uAD81\uD569) reading for two people.
+Both charts below were calculated precisely. NEVER recalculate or change any pillar. Use only this data.
+
+=== ${an.toUpperCase()} (JSON) ===
+${JSON.stringify(A, null, 1)}
+
+=== ${bn.toUpperCase()} (JSON) ===
+${JSON.stringify(B, null, 1)}
+
+=== MATCH FACTORS ALREADY SHOWN ON THE SITE (stay consistent with them) ===
+score: ${c.score}/100, label: ${c.label}, day-master element relation: ${c.rel}, badges: ${c.badges.join(", ") || "none"}
+area scores: ${Object.entries(areas).map(([k, v]) => k + " " + v).join(", ")}
+
+=== HOW TO THINK FIRST (silently, do not print) ===
+1. Decide this couple's core dynamic in one image (e.g. "a kite and the wind", "a lamp and a bookshelf"). Kind, concrete, a little funny.
+2. Decide what each person gives the other and the one place they rub against each other.
+3. Keep every section consistent with the score and area scores above. A high area is a strength; a low area is "a place to practise", never a doom.
+
+=== WRITE IN ${L.toUpperCase()} ONLY ===
+Write everything (headings included) in natural, native-sounding ${L}.
+${lang === "th" ? "Thai: neutral polite tone, no gendered sentence particles.\n" : ""}${lang === "ko" ? "Korean: friendly \uD574\uC694\uCCB4. Never \uBC18\uB9D0, never stiff \uBB38\uC5B4\uCCB4.\n" : ""}
+=== STRUCTURE (exactly these 8 sections, each starting with "## " and an emoji) ===
+## 1. Your couple nickname + 3-line summary \u2014 the nickname in bold.
+## 2. First impression & attraction \u2014 what draws ${an} to ${bn} and the other way round.
+## 3. How you talk \u2014 everyday conversation, one scene they will recognise.
+## 4. When you fight \u2014 each person's fighting style and the fastest way to make up (one sentence each could say).
+## 5. Money as a couple \u2014 who saves, who spends, one money rule that fits.
+## 6. What you give each other \u2014 use the elements each one lacks and has in abundance.
+## 7. Timing \u2014 the best years ahead for big steps together (moving in, marriage) from the luck data of both; gentle wording.
+## 8. A letter to you two \u2014 4 warm sentences ending with one line worth a screenshot.
+${A.birth_time_known && B.birth_time_known ? "" : "At least one birth time is unknown: do not use that hour pillar.\n"}
+=== STYLE RULES ===
+- Short paragraphs, max 3 sentences. Mobile readers.
+- In every section, one line starting with "\u{1F50E} " giving the saju reason in plain words.
+- Use the names "${an}" and "${bn}" naturally. Treat them as equals; no gender stereotypes; the pair may be any genders or friends.
+- No fear: never predict breakups, divorce, cheating, death or illness. Use "tends to", "a good time to".
+- Practical, doable tips (a phrase, a date idea, a money rule).
+- Total length: about ${lang === "ko" || lang === "ja" || lang === "zh" ? "2,800-3,500 characters" : "900-1,200 words"}. Finish all 8 sections.
+- Output only the reading (Markdown, "## " headings, **bold** for key phrases). No preamble.`;
+    }
+    module.exports = { buildPrompt, buildCompatPrompt, LANG_NAME };
+  }
+});
+
+// src/server/reading.js
+var require_reading = __commonJS({
+  "src/server/reading.js"(exports, module) {
+    var { buildPrompt, buildCompatPrompt, LANG_NAME } = require_prompts();
+    var MAX_BODY = 24e3;
+    var json = (obj, status) => new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json" } });
+    function cleanName(v) {
+      return typeof v === "string" ? v.replace(/[\r\n`]/g, " ").slice(0, 30) : null;
+    }
+    function isChart(d) {
+      return d && typeof d === "object" && d.pillars && typeof d.day_pillar === "string" && d.day_pillar.length === 2;
+    }
+    async function countVisitor(env, request) {
+      if (!env.LIMITS) return true;
+      const ip = request.headers.get("cf-connecting-ip") || "x";
+      const day = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+      const key = `n:${day}:${ip}`;
+      const n = parseInt(await env.LIMITS.get(key) || "0", 10);
+      const limit = parseInt(env.DAILY_LIMIT || "5", 10);
+      if (n >= limit) return false;
+      await env.LIMITS.put(key, String(n + 1), { expirationTtl: 60 * 60 * 26 });
+      return true;
+    }
+    async function onRequestPost2({ request, env }) {
+      if (!env.GEMINI_API_KEY && !env.AI && !env.ANTHROPIC_API_KEY) return json({ code: "not_configured" }, 503);
+      const raw = await request.text();
+      if (raw.length > MAX_BODY) return json({ code: "too_large" }, 413);
+      let body;
+      try {
+        body = JSON.parse(raw);
+      } catch (e) {
+        return json({ code: "bad_request" }, 400);
+      }
+      const lang = LANG_NAME[body.lang] ? body.lang : "en";
+      const p = body.payload || {};
+      let prompt, maxTokens;
+      if (body.kind === "life" && isChart(p.data)) {
+        p.data.name = cleanName(p.data.name);
+        prompt = buildPrompt(p.data, lang);
+        maxTokens = 12e3;
+      } else if (body.kind === "compat" && isChart(p.A) && isChart(p.B) && p.c && p.areas) {
+        p.A.name = cleanName(p.A.name);
+        p.B.name = cleanName(p.B.name);
+        const c = { score: +p.c.score || 0, label: String(p.c.label || "").slice(0, 20), rel: String(p.c.rel || "").slice(0, 20), badges: Array.isArray(p.c.badges) ? p.c.badges.slice(0, 6).map((x) => String(x).slice(0, 20)) : [] };
+        const areas = {};
+        ["talk", "spark", "fight", "money", "future"].forEach((k) => {
+          areas[k] = +p.areas[k] || 0;
+        });
+        prompt = buildCompatPrompt(p.A, p.B, c, areas, lang);
+        maxTokens = 7e3;
+      } else {
+        return json({ code: "bad_request" }, 400);
+      }
+      if (env.PAYWALL === "on") {
+        return json({ code: "payment_required" }, 402);
+      }
+      if (!await countVisitor(env, request)) return json({ code: "daily_limit" }, 429);
+      const order = (env.PROVIDERS || "gemini,workers-ai,anthropic").split(",").map((x) => x.trim());
+      let lastCode = "not_configured";
+      for (const p2 of order) {
+        const r = await callProvider(p2, env, prompt, maxTokens);
+        if (r.stream) return new Response(r.stream, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-provider": p2 } });
+        if (r.code !== "skip") lastCode = r.code;
+      }
+      return json({ code: lastCode === "quota" ? "rate_limited" : lastCode }, lastCode === "quota" ? 429 : 502);
+    }
+    function sseToText(body, pick) {
+      const enc = new TextEncoder(), dec = new TextDecoder();
+      const out = new TransformStream();
+      const writer = out.writable.getWriter();
+      (async () => {
+        const reader = body.getReader();
+        let buf = "";
+        try {
+          for (; ; ) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buf += dec.decode(value, { stream: true });
+            let i;
+            while ((i = buf.indexOf("\n")) >= 0) {
+              const line = buf.slice(0, i).trim();
+              buf = buf.slice(i + 1);
+              if (!line.startsWith("data:")) continue;
+              const d = line.slice(5).trim();
+              if (!d || d === "[DONE]") continue;
+              try {
+                const t = pick(JSON.parse(d));
+                if (t) await writer.write(enc.encode(t));
+              } catch (e) {
+              }
+            }
+          }
+        } finally {
+          await writer.close().catch(() => {
+          });
+        }
+      })();
+      return out.readable;
+    }
+    async function callProvider(p, env, prompt, maxTokens) {
+      try {
+        if (p === "gemini") {
+          if (!env.GEMINI_API_KEY) return { code: "skip" };
+          const model = env.GEMINI_MODEL || "gemini-flash-latest";
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
+            method: "POST",
+            headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
+            body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: maxTokens, temperature: 0.9 } })
+          });
+          if (!res.ok || !res.body) return { code: res.status === 429 ? "quota" : "upstream_error" };
+          return { stream: sseToText(res.body, (ev) => (ev.candidates && ev.candidates[0] && ev.candidates[0].content && ev.candidates[0].content.parts || []).map((x) => x.thought ? "" : x.text || "").join("")) };
+        }
+        if (p === "workers-ai") {
+          if (!env.AI) return { code: "skip" };
+          const model = env.WORKERS_AI_MODEL || "@cf/deepseek-ai/deepseek-v4-flash-0731";
+          const body = await env.AI.run(model, { messages: [{ role: "user", content: prompt }], max_tokens: maxTokens, stream: true });
+          return { stream: sseToText(body, (ev) => ev.response || ev.choices && ev.choices[0] && ev.choices[0].delta && ev.choices[0].delta.content || "") };
+        }
+        if (p === "anthropic") {
+          if (!env.ANTHROPIC_API_KEY) return { code: "skip" };
+          const res = await fetch("https://api.anthropic.com/v1/messages", {
+            method: "POST",
+            headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+            body: JSON.stringify({ model: env.MODEL || "claude-sonnet-5-5", max_tokens: maxTokens, stream: true, messages: [{ role: "user", content: prompt }] })
+          });
+          if (!res.ok || !res.body) return { code: res.status === 429 || res.status === 529 ? "quota" : "upstream_error" };
+          return { stream: sseToText(res.body, (ev) => ev.type === "content_block_delta" && ev.delta && ev.delta.type === "text_delta" ? ev.delta.text : null) };
+        }
+      } catch (e) {
+        return { code: e && /429|quota|limit/i.test(String(e.message)) ? "quota" : "upstream_error" };
+      }
+      return { code: "skip" };
+    }
+    module.exports = { onRequestPost: onRequestPost2 };
+  }
+});
+
+// <stdin>
+var import_reading = __toESM(require_reading());
+var onRequestPost = import_reading.default.onRequestPost;
+export {
+  onRequestPost
+};
