@@ -184,10 +184,38 @@ var require_reading = __commonJS({
       let lastCode = "not_configured";
       for (const p2 of order) {
         const r = await callProvider(p2, env, prompt, maxTokens);
+        if (r.stream) r.stream = await primed(r.stream);
+        if (!r.stream && !r.code) r.code = "empty";
         if (r.stream) return new Response(r.stream, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-provider": p2 } });
         if (r.code !== "skip") lastCode = r.code;
       }
       return json({ code: lastCode === "quota" ? "rate_limited" : lastCode }, lastCode === "quota" ? 429 : 502);
+    }
+    async function primed(stream) {
+      const reader = stream.getReader();
+      const first = [];
+      for (; ; ) {
+        const { value, done } = await reader.read();
+        if (done) {
+          if (!first.length) return null;
+          break;
+        }
+        first.push(value);
+        if (value && value.length) break;
+      }
+      return new ReadableStream({
+        start(c) {
+          first.forEach((v) => c.enqueue(v));
+        },
+        async pull(c) {
+          const { value, done } = await reader.read();
+          if (done) c.close();
+          else c.enqueue(value);
+        },
+        cancel() {
+          reader.cancel();
+        }
+      });
     }
     function sseToText(body, pick) {
       const enc = new TextEncoder(), dec = new TextDecoder();
@@ -222,47 +250,134 @@ var require_reading = __commonJS({
       })();
       return out.readable;
     }
-    async function callProvider(p, env, prompt, maxTokens) {
+    var geminiCache = null;
+    async function geminiModels(env) {
+      if (env.GEMINI_MODEL) return env.GEMINI_MODEL.split(",").map((x) => x.trim());
+      if (geminiCache && Date.now() - geminiCache.t < 6 * 36e5) return geminiCache.list;
+      let names = [];
+      try {
+        const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": env.GEMINI_API_KEY } });
+        const j = await r.json();
+        names = (j.models || []).filter((m2) => (m2.supportedGenerationMethods || []).includes("generateContent")).map((m2) => m2.name.replace(/^models\//, ""));
+      } catch (e) {
+      }
+      const bad = /(image|tts|audio|live|embed|vision|learnlm|aqa|robotics|computer|native)/i;
+      const score = (n) => (/flash/i.test(n) ? 0 : /pro/i.test(n) ? 20 : 40) + (/lite/i.test(n) ? 5 : 0) + (/preview|exp/i.test(n) ? 3 : 0) + (/latest/i.test(n) ? -1 : 0) + (/gemma/i.test(n) ? 30 : 0);
+      let list = names.filter((n) => /gemini|gemma/i.test(n) && !bad.test(n)).sort((a, b) => score(a) - score(b));
+      if (!list.length) list = ["gemini-flash-latest", "gemini-flash-lite-latest"];
+      geminiCache = { t: Date.now(), list };
+      return list;
+    }
+    var WORKERS_MODELS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/deepseek-ai/deepseek-v4-flash-0731", "@cf/meta/llama-3.1-8b-instruct"];
+    async function callProvider(p, env, prompt, maxTokens, log) {
+      const note = (x) => {
+        if (log) log.push(x);
+      };
       try {
         if (p === "gemini") {
-          if (!env.GEMINI_API_KEY) return { code: "skip" };
-          const model = env.GEMINI_MODEL || "gemini-flash-latest";
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
-            method: "POST",
-            headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
-            body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: maxTokens, temperature: 0.9 } })
-          });
-          if (!res.ok || !res.body) return { code: res.status === 429 ? "quota" : "upstream_error" };
-          return { stream: sseToText(res.body, (ev) => (ev.candidates && ev.candidates[0] && ev.candidates[0].content && ev.candidates[0].content.parts || []).map((x) => x.thought ? "" : x.text || "").join("")) };
+          if (!env.GEMINI_API_KEY) {
+            note({ p, skip: "no GEMINI_API_KEY" });
+            return { code: "skip" };
+          }
+          const models = (await geminiModels(env)).slice(0, 5);
+          let code = "upstream_error";
+          for (const model of models) {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
+              method: "POST",
+              headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
+              body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: maxTokens, temperature: 0.9 } })
+            });
+            if (res.ok && res.body) {
+              const st = await primed(sseToText(res.body, (ev) => (ev.candidates && ev.candidates[0] && ev.candidates[0].content && ev.candidates[0].content.parts || []).map((x) => x.thought ? "" : x.text || "").join("")));
+              if (st) {
+                note({ p, model, ok: true });
+                return { stream: st };
+              }
+              note({ p, model, empty: true });
+              continue;
+            }
+            const txt = (await res.text().catch(() => "")).slice(0, 220);
+            note({ p, model, status: res.status, error: txt });
+            if (res.status === 429) code = "quota";
+            if (res.status === 400 || res.status === 401 || res.status === 403) return { code: "upstream_error" };
+          }
+          return { code };
         }
         if (p === "workers-ai") {
-          if (!env.AI) return { code: "skip" };
-          const model = env.WORKERS_AI_MODEL || "@cf/deepseek-ai/deepseek-v4-flash-0731";
-          const body = await env.AI.run(model, { messages: [{ role: "user", content: prompt }], max_tokens: maxTokens, stream: true });
-          return { stream: sseToText(body, (ev) => ev.response || ev.choices && ev.choices[0] && ev.choices[0].delta && ev.choices[0].delta.content || "") };
+          if (!env.AI) {
+            note({ p, skip: "no AI binding" });
+            return { code: "skip" };
+          }
+          const models = env.WORKERS_AI_MODEL ? [env.WORKERS_AI_MODEL] : WORKERS_MODELS;
+          for (const model of models) {
+            try {
+              const body = await env.AI.run(model, { messages: [{ role: "user", content: prompt }], max_tokens: Math.min(maxTokens, 8e3), stream: true });
+              const st = await primed(sseToText(body, (ev) => typeof ev.response === "string" ? ev.response : ev.choices && ev.choices[0] && ev.choices[0].delta && ev.choices[0].delta.content || ""));
+              if (st) {
+                note({ p, model, ok: true });
+                return { stream: st };
+              }
+              note({ p, model, empty: true });
+            } catch (e) {
+              note({ p, model, error: String(e && e.message || e).slice(0, 220) });
+            }
+          }
+          return { code: "upstream_error" };
         }
         if (p === "anthropic") {
-          if (!env.ANTHROPIC_API_KEY) return { code: "skip" };
+          if (!env.ANTHROPIC_API_KEY) {
+            note({ p, skip: "no key" });
+            return { code: "skip" };
+          }
           const res = await fetch("https://api.anthropic.com/v1/messages", {
             method: "POST",
             headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
             body: JSON.stringify({ model: env.MODEL || "claude-sonnet-5-5", max_tokens: maxTokens, stream: true, messages: [{ role: "user", content: prompt }] })
           });
-          if (!res.ok || !res.body) return { code: res.status === 429 || res.status === 529 ? "quota" : "upstream_error" };
+          if (!res.ok || !res.body) {
+            note({ p, status: res.status });
+            return { code: res.status === 429 || res.status === 529 ? "quota" : "upstream_error" };
+          }
           return { stream: sseToText(res.body, (ev) => ev.type === "content_block_delta" && ev.delta && ev.delta.type === "text_delta" ? ev.delta.text : null) };
         }
       } catch (e) {
+        note({ p, error: String(e && e.message || e).slice(0, 220) });
         return { code: e && /429|quota|limit/i.test(String(e.message)) ? "quota" : "upstream_error" };
       }
       return { code: "skip" };
     }
-    module.exports = { onRequestPost: onRequestPost2 };
+    async function onRequestGet2({ request, env }) {
+      const url = new URL(request.url);
+      if (!url.searchParams.has("check")) return json({ ok: true }, 200);
+      const order = (env.PROVIDERS || "gemini,workers-ai,anthropic").split(",").map((x) => x.trim());
+      const report = { has: { GEMINI_API_KEY: !!env.GEMINI_API_KEY, AI_binding: !!env.AI, ANTHROPIC_API_KEY: !!env.ANTHROPIC_API_KEY, LIMITS_kv: !!env.LIMITS }, tests: [] };
+      if (env.GEMINI_API_KEY) report.gemini_models = (await geminiModels(env)).slice(0, 5);
+      for (const p of order) {
+        const log = [];
+        const r = await callProvider(p, env, "Reply with exactly: \uC548\uB155\uD558\uC138\uC694 OK", 200, log);
+        let text = null;
+        if (r.stream) {
+          const rd = r.stream.getReader(), dec = new TextDecoder();
+          text = "";
+          for (; ; ) {
+            const { value, done } = await rd.read();
+            if (done) break;
+            text += dec.decode(value, { stream: true });
+          }
+        }
+        report.tests.push({ provider: p, answered: text !== null && !!text.trim(), text: text && text.slice(0, 80), code: r.code, log });
+      }
+      return new Response(JSON.stringify(report, null, 2), { headers: { "content-type": "application/json; charset=utf-8" } });
+    }
+    module.exports = { onRequestPost: onRequestPost2, onRequestGet: onRequestGet2 };
   }
 });
 
 // <stdin>
 var import_reading = __toESM(require_reading());
 var onRequestPost = import_reading.default.onRequestPost;
+var onRequestGet = import_reading.default.onRequestGet;
 export {
+  onRequestGet,
   onRequestPost
 };
