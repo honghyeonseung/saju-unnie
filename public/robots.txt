@@ -2,4 +2,4 @@ User-agent: *
 Disallow: /api/
 Allow: /
 
-Sitemap: https://saju-unnie-5yg.pages.dev/sitemap.xml
+Sitemap: https://saju-unnie.com/sitemap.xml
