@@ -284,6 +284,7 @@ var require_reading = __commonJS({
       geminiCache = { t: Date.now(), list };
       return list;
     }
+    var CANDIDATES = ["@cf/google/gemma-4-26b-a4b-it", "@cf/qwen/qwen3.8-27b", "@cf/openai/gpt-oss-120b", "@cf/aisingapore/gemma-sea-lion-v4-27b-it", "@cf/zai-org/glm-5.3-flash", "@cf/deepseek-ai/deepseek-v4.1-flash-1017", "@cf/mistralai/mistral-small-3.1-24b-instruct", "@cf/meta/llama-4-scout-17b-16e-instruct"];
     var WORKERS_MODELS = ["@cf/deepseek-ai/deepseek-v4-flash-0731", "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-3.1-8b-instruct"];
     async function callProvider(p, env, prompt, maxTokens, log) {
       const note = (x) => {
@@ -370,8 +371,24 @@ var require_reading = __commonJS({
     async function onRequestGet2({ request, env }) {
       const url = new URL(request.url);
       if (!url.searchParams.has("check")) return json({ ok: true }, 200);
+      const colo = request.cf && request.cf.colo || null;
+      if (url.searchParams.get("check") === "models" && env.AI) {
+        const q = "\uAC11\uBAA9(\u7532\u6728) \uC77C\uAC04\uC778 \uC0AC\uB78C\uC758 \uC131\uACA9\uC744 \uD55C\uAD6D\uC5B4\uB85C 3\uBB38\uC7A5\uC73C\uB85C \uB530\uB73B\uD558\uAC8C \uC124\uBA85\uD574 \uC8FC\uC138\uC694. \uC601\uC5B4 \uB2E8\uC5B4\uB97C \uC4F0\uC9C0 \uB9C8\uC138\uC694.";
+        const out = { colo, results: [] };
+        for (const m2 of CANDIDATES) {
+          const t0 = Date.now();
+          try {
+            const r = await env.AI.run(m2, { messages: [{ role: "user", content: q }], max_tokens: 300 });
+            const text = typeof r.response === "string" ? r.response : r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content || "";
+            out.results.push({ m: m2, ms: Date.now() - t0, text: String(text).slice(0, 400) });
+          } catch (e) {
+            out.results.push({ m: m2, ms: Date.now() - t0, error: String(e && e.message || e).slice(0, 160) });
+          }
+        }
+        return new Response(JSON.stringify(out, null, 2), { headers: { "content-type": "application/json; charset=utf-8" } });
+      }
       const order = (env.PROVIDERS || "gemini,workers-ai,anthropic").split(",").map((x) => x.trim());
-      const report = { has: { GEMINI_API_KEY: !!env.GEMINI_API_KEY, AI_binding: !!env.AI, ANTHROPIC_API_KEY: !!env.ANTHROPIC_API_KEY, LIMITS_kv: !!env.LIMITS }, tests: [] };
+      const report = { colo, has: { GEMINI_API_KEY: !!env.GEMINI_API_KEY, AI_binding: !!env.AI, ANTHROPIC_API_KEY: !!env.ANTHROPIC_API_KEY, LIMITS_kv: !!env.LIMITS }, tests: [] };
       if (env.GEMINI_API_KEY) report.gemini_models = (await geminiModels(env)).slice(0, 5);
       for (const p of order) {
         const log = [];
