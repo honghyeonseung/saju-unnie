@@ -1,0 +1,11 @@
+# Private Gemini relay for saju-unnie.com
+# Runs near Google's US data centers so Google's free Gemini API accepts the requests.
+# It has no public address: only the saju-unnie site can call it (service binding).
+name = "saju-gemini-relay"
+main = "index.js"
+compatibility_date = "2026-06-01"
+workers_dev = false
+preview_urls = false
+
+[placement]
+region = "gcp:us-central1"

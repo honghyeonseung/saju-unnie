@@ -1,0 +1,1 @@
+{ "name": "saju-gemini-relay", "private": true, "scripts": { "deploy": "wrangler deploy" } }

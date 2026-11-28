@@ -309,13 +309,17 @@ var require_reading = __commonJS({
       })();
       return out.readable;
     }
+    function gfetch(env, path, init) {
+      if (env.GEMINI_RELAY) return env.GEMINI_RELAY.fetch("https://relay" + path, init);
+      return fetch("https://generativelanguage.googleapis.com" + path, init);
+    }
     var geminiCache = null;
     async function geminiModels(env) {
       if (env.GEMINI_MODEL) return env.GEMINI_MODEL.split(",").map((x) => x.trim());
       if (geminiCache && Date.now() - geminiCache.t < 6 * 36e5) return geminiCache.list;
       let names = [];
       try {
-        const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": env.GEMINI_API_KEY }, signal: AbortSignal.timeout(8e3) });
+        const r = await gfetch(env, "/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": env.GEMINI_API_KEY }, signal: AbortSignal.timeout(8e3) });
         const j = await r.json();
         names = (j.models || []).filter((m2) => (m2.supportedGenerationMethods || []).includes("generateContent")).map((m2) => m2.name.replace(/^models\//, ""));
       } catch (e) {
@@ -346,7 +350,7 @@ var require_reading = __commonJS({
           const models = (await geminiModels(env)).slice(0, 6);
           let code = "upstream_error";
           for (const model of models) {
-            const ask = (gc) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
+            const ask = (gc) => gfetch(env, `/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
               method: "POST",
               headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
               body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: gc })
@@ -422,7 +426,7 @@ var require_reading = __commonJS({
       if (!url.searchParams.has("check")) return json({ ok: true }, 200);
       const colo = request.cf && request.cf.colo || null;
       if (url.searchParams.get("check") === "gemini" && env.GEMINI_API_KEY) {
-        const out = { colo, list_ms: 0, models: [], tries: [] };
+        const out = { colo, relay: !!env.GEMINI_RELAY, list_ms: 0, models: [], tries: [] };
         const t0 = Date.now();
         geminiCache = null;
         out.models = (await geminiModels(env)).slice(0, 8);
@@ -430,14 +434,14 @@ var require_reading = __commonJS({
         for (const model of out.models.slice(0, 3)) {
           const t1 = Date.now();
           try {
-            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+            const res = await gfetch(env, `/v1beta/models/${model}:generateContent`, {
               method: "POST",
               headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
               body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Reply with exactly: \uC548\uB155\uD558\uC138\uC694 OK" }] }], generationConfig: { maxOutputTokens: 300 } }),
               signal: AbortSignal.timeout(2e4)
             });
             const txt = await res.text();
-            out.tries.push({ model, status: res.status, ms: Date.now() - t1, body: txt.slice(0, 200) });
+            out.tries.push({ model, status: res.status, relay_colo: res.headers.get("x-relay-colo"), ms: Date.now() - t1, body: txt.slice(0, 200) });
           } catch (e) {
             out.tries.push({ model, ms: Date.now() - t1, error: String(e && e.message || e).slice(0, 160) });
           }
