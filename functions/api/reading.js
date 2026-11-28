@@ -315,7 +315,7 @@ var require_reading = __commonJS({
       if (geminiCache && Date.now() - geminiCache.t < 6 * 36e5) return geminiCache.list;
       let names = [];
       try {
-        const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": env.GEMINI_API_KEY } });
+        const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": env.GEMINI_API_KEY }, signal: AbortSignal.timeout(8e3) });
         const j = await r.json();
         names = (j.models || []).filter((m2) => (m2.supportedGenerationMethods || []).includes("generateContent")).map((m2) => m2.name.replace(/^models\//, ""));
       } catch (e) {
@@ -421,6 +421,29 @@ var require_reading = __commonJS({
       const url = new URL(request.url);
       if (!url.searchParams.has("check")) return json({ ok: true }, 200);
       const colo = request.cf && request.cf.colo || null;
+      if (url.searchParams.get("check") === "gemini" && env.GEMINI_API_KEY) {
+        const out = { colo, list_ms: 0, models: [], tries: [] };
+        const t0 = Date.now();
+        geminiCache = null;
+        out.models = (await geminiModels(env)).slice(0, 8);
+        out.list_ms = Date.now() - t0;
+        for (const model of out.models.slice(0, 3)) {
+          const t1 = Date.now();
+          try {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+              method: "POST",
+              headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
+              body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Reply with exactly: \uC548\uB155\uD558\uC138\uC694 OK" }] }], generationConfig: { maxOutputTokens: 300 } }),
+              signal: AbortSignal.timeout(2e4)
+            });
+            const txt = await res.text();
+            out.tries.push({ model, status: res.status, ms: Date.now() - t1, body: txt.slice(0, 200) });
+          } catch (e) {
+            out.tries.push({ model, ms: Date.now() - t1, error: String(e && e.message || e).slice(0, 160) });
+          }
+        }
+        return new Response(JSON.stringify(out, null, 2), { headers: { "content-type": "application/json; charset=utf-8" } });
+      }
       if (url.searchParams.get("check") === "models" && env.AI) {
         const q = "\uAC11\uBAA9(\u7532\u6728) \uC77C\uAC04\uC778 \uC0AC\uB78C\uC758 \uC131\uACA9\uC744 \uD55C\uAD6D\uC5B4\uB85C 3\uBB38\uC7A5\uC73C\uB85C \uB530\uB73B\uD558\uAC8C \uC124\uBA85\uD574 \uC8FC\uC138\uC694. \uC601\uC5B4 \uB2E8\uC5B4\uB97C \uC4F0\uC9C0 \uB9C8\uC138\uC694.";
         const out = { colo, results: [] };
