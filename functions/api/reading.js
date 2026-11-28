@@ -187,7 +187,7 @@ var require_reading = __commonJS({
       const order = (env.PROVIDERS || "gemini,workers-ai,anthropic").split(",").map((x) => x.trim());
       let lastCode = "not_configured";
       for (const p2 of order) {
-        const r = await callProvider(p2, env, prompt, maxTokens);
+        const r = await callProvider(p2, env, prompt, maxTokens, null, lang);
         if (r.stream) r.stream = await primed(r.stream);
         if (!r.stream && !r.code) r.code = "empty";
         if (r.stream) return new Response(r.stream, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-provider": p2 } });
@@ -218,6 +218,53 @@ var require_reading = __commonJS({
       return new ReadableStream({
         start(c) {
           first.forEach((v) => c.enqueue(v));
+        },
+        async pull(c) {
+          const { value, done } = await reader.read();
+          if (done) c.close();
+          else c.enqueue(value);
+        },
+        cancel() {
+          reader.cancel();
+        }
+      });
+    }
+    var SCRIPT = { ko: /[\uac00-\ud7a3]/g, th: /[\u0e00-\u0e7f]/g, ja: /[\u3040-\u30ff\u4e00-\u9fff]/g, zh: /[\u4e00-\u9fff]/g };
+    function langOk(text, lang) {
+      const re = SCRIPT[lang];
+      if (!re) return true;
+      const t = text.replace(/[#*_`>\-\d\s.,:;!?()\[\]"'·—–]/g, "");
+      const own = (t.match(re) || []).length;
+      const latin = (t.match(/[A-Za-z\u00c0-\u024f\u1e00-\u1eff]/g) || []).length;
+      return own >= 20 && latin <= own * 0.12;
+    }
+    async function langGate(stream, lang, need = 400, waitMs = 3e4) {
+      if (!SCRIPT[lang]) return stream;
+      const reader = stream.getReader(), dec = new TextDecoder();
+      const first = [];
+      let text = "";
+      let ended = false;
+      const deadline = Date.now() + waitMs;
+      while (text.length < need) {
+        const left = deadline - Date.now();
+        const r = left > 0 ? await Promise.race([reader.read(), new Promise((ok) => setTimeout(() => ok({ timeout: true }), left))]) : { timeout: true };
+        if (r.timeout) break;
+        if (r.done) {
+          ended = true;
+          break;
+        }
+        first.push(r.value);
+        text += dec.decode(r.value, { stream: true });
+      }
+      if (!langOk(text, lang)) {
+        reader.cancel().catch(() => {
+        });
+        return null;
+      }
+      return new ReadableStream({
+        start(c) {
+          first.forEach((v) => c.enqueue(v));
+          if (ended) c.close();
         },
         async pull(c) {
           const { value, done } = await reader.read();
@@ -285,8 +332,8 @@ var require_reading = __commonJS({
       return list;
     }
     var CANDIDATES = ["@cf/google/gemma-4-26b-a4b-it", "@cf/qwen/qwen3.8-27b", "@cf/openai/gpt-oss-120b", "@cf/aisingapore/gemma-sea-lion-v4-27b-it", "@cf/zai-org/glm-5.3-flash", "@cf/deepseek-ai/deepseek-v4.1-flash-1017", "@cf/mistralai/mistral-small-3.1-24b-instruct", "@cf/meta/llama-4-scout-17b-16e-instruct"];
-    var WORKERS_MODELS = ["@cf/deepseek-ai/deepseek-v4-flash-0731", "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-3.1-8b-instruct"];
-    async function callProvider(p, env, prompt, maxTokens, log) {
+    var WORKERS_MODELS = ["@cf/openai/gpt-oss-120b", "@cf/mistralai/mistral-small-3.1-24b-instruct", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"];
+    async function callProvider(p, env, prompt, maxTokens, log, lang) {
       const note = (x) => {
         if (log) log.push(x);
       };
@@ -310,11 +357,12 @@ var require_reading = __commonJS({
             if (res.status === 400) res = await ask(base);
             if (res.ok && res.body) {
               const st = await primed(sseToText(res.body, (ev) => (ev.candidates && ev.candidates[0] && ev.candidates[0].content && ev.candidates[0].content.parts || []).map((x) => x.thought ? "" : x.text || "").join("")));
-              if (st) {
+              const ok = st && await langGate(st, lang);
+              if (ok) {
                 note({ p, model, ok: true });
-                return { stream: st };
+                return { stream: ok };
               }
-              note({ p, model, empty_or_slow: true });
+              note({ p, model, empty_slow_or_wrong_language: true });
               continue;
             }
             const txt = (await res.text().catch(() => "")).slice(0, 220);
@@ -335,11 +383,12 @@ var require_reading = __commonJS({
             try {
               const body = await env.AI.run(model, { messages: [{ role: "user", content: prompt }], max_tokens: Math.min(maxTokens, 8e3), stream: true });
               const st = await primed(sseToText(body, (ev) => typeof ev.response === "string" ? ev.response : ev.choices && ev.choices[0] && ev.choices[0].delta && ev.choices[0].delta.content || ""));
-              if (st) {
+              const ok = st && await langGate(st, lang);
+              if (ok) {
                 note({ p, model, ok: true });
-                return { stream: st };
+                return { stream: ok };
               }
-              note({ p, model, empty_or_slow: true });
+              note({ p, model, empty_slow_or_wrong_language: true });
             } catch (e) {
               note({ p, model, error: String(e && e.message || e).slice(0, 220) });
             }
