@@ -12,3 +12,8 @@ binding = "AI"
 [placement]
 mode = "smart"
 hint = "enam"
+
+# Private US relay Worker (relay/ folder) that calls Google Gemini
+[[services]]
+binding = "GEMINI_RELAY"
+service = "saju-gemini-relay"
