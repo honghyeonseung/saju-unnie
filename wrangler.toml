@@ -10,4 +10,5 @@ compatibility_date = "2026-06-01"
 binding = "AI"
 
 [placement]
-region = "gcp:us-central1"
+mode = "smart"
+hint = "enam"
