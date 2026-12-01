@@ -127,6 +127,13 @@ ${A.birth_time_known && B.birth_time_known ? "" : "At least one birth time is un
   }
 });
 
+// src/server/sample_chart.json
+var require_sample_chart = __commonJS({
+  "src/server/sample_chart.json"(exports, module) {
+    module.exports = { name: null, gender: "female", age_now: 31, birth_time_known: false, pillars: { year: { ganzhi: "\u4E59\u4EA5", stem: "\u4E59 wood yin \u2014 companion (\uBE44\uACAC)", branch: "\u4EA5 water (Pig) \u2014 mentor (\uC815\uC778)" }, month: { ganzhi: "\u5DF1\u536F", stem: "\u5DF1 earth yin \u2014 adventurer (\uD3B8\uC7AC)", branch: "\u536F wood (Rabbit) \u2014 companion (\uBE44\uACAC)" }, day: { ganzhi: "\u4E59\u5DF3", stem: "\u4E59 wood yin \u2014 the person (day master)", branch: "\u5DF3 fire (Snake) \u2014 rebel (\uC0C1\uAD00)" }, hour: null }, day_master: "\u4E59 wood yin", day_pillar: "\u4E59\u5DF3", season_of_birth_branch: "\u536F", five_elements_count: { "\uBAA9(\u6728)": 3, "\uD654(\u706B)": 1, "\uD1A0(\u571F)": 1, "\uAE08(\u91D1)": 0, "\uC218(\u6C34)": 1 }, strongest_element: "\uBAA9(\u6728)", missing_elements: ["\uAE08(\u91D1)"], day_master_strength: "strong \u2014 lots of self and support energy; needs outlets (output/wealth/discipline)", ten_god_counts: { "rebel (\uC0C1\uAD00)": 1, "adventurer (\uD3B8\uC7AC)": 1, "companion (\uBE44\uACAC)": 2, "mentor (\uC815\uC778)": 1 }, special_stars: ["\uC5ED\uB9C8\uC0B4 (movement, travel, change)"], branch_relations_in_chart: ["clash (\uCDA9) year-day \u4EA5\u5DF3"], luck_cycles_10y: [{ from_age: 7, from_year: 2002, ganzhi: "\u5E9A\u8FB0", stem_god: "leader (\uC815\uAD00)", branch_god: "saver (\uC815\uC7AC)" }, { from_age: 17, from_year: 2012, ganzhi: "\u8F9B\u5DF3", stem_god: "warrior (\uD3B8\uAD00)", branch_god: "rebel (\uC0C1\uAD00)" }, { from_age: 27, from_year: 2022, ganzhi: "\u58EC\u5348", stem_god: "mentor (\uC815\uC778)", branch_god: "artist (\uC2DD\uC2E0)" }, { from_age: 37, from_year: 2032, ganzhi: "\u7678\u672A", stem_god: "mystic (\uD3B8\uC778)", branch_god: "adventurer (\uD3B8\uC7AC)" }, { from_age: 47, from_year: 2042, ganzhi: "\u7532\u7533", stem_god: "rival (\uAC81\uC7AC)", branch_god: "leader (\uC815\uAD00)" }, { from_age: 57, from_year: 2052, ganzhi: "\u4E59\u9149", stem_god: "companion (\uBE44\uACAC)", branch_god: "warrior (\uD3B8\uAD00)" }, { from_age: 67, from_year: 2062, ganzhi: "\u4E19\u620C", stem_god: "rebel (\uC0C1\uAD00)", branch_god: "saver (\uC815\uC7AC)" }, { from_age: 77, from_year: 2072, ganzhi: "\u4E01\u4EA5", stem_god: "artist (\uC2DD\uC2E0)", branch_god: "mentor (\uC815\uC778)" }], current_luck_cycle: "\u58EC\u5348", this_year: { year: 2026, ganzhi: "\u4E19\u5348", stem_god: "rebel (\uC0C1\uAD00)", branch_god: "artist (\uC2DD\uC2E0)", with_day_branch: "none" }, next_year: { year: 2027, ganzhi: "\u4E01\u672A", stem_god: "artist (\uC2DD\uC2E0)", branch_god: "adventurer (\uD3B8\uC7AC)", with_day_branch: "none" } };
+  }
+});
+
 // src/server/reading.js
 var require_reading = __commonJS({
   "src/server/reading.js"(exports, module) {
@@ -447,6 +454,47 @@ var require_reading = __commonJS({
           }
         }
         return new Response(JSON.stringify(out, null, 2), { headers: { "content-type": "application/json; charset=utf-8" } });
+      }
+      if (url.searchParams.get("check") === "backup" && env.AI) {
+        const n = Math.max(0, Math.min(WORKERS_MODELS.length - 1, parseInt(url.searchParams.get("n") || "0", 10) || 0));
+        const model = WORKERS_MODELS[n];
+        const prompt = buildPrompt(require_sample_chart(), "ko");
+        const t0 = Date.now();
+        const enc = new TextEncoder();
+        let body;
+        try {
+          const raw = await env.AI.run(model, { messages: [{ role: "user", content: prompt }], max_tokens: 8e3, stream: true });
+          const st = await primed(sseToText(raw, (ev) => typeof ev.response === "string" ? ev.response : ev.choices && ev.choices[0] && ev.choices[0].delta && ev.choices[0].delta.content || ""));
+          body = st && await langGate(st, "ko");
+          if (!body) return new Response(`model: ${model}
+result: empty, too slow or wrong language (${Date.now() - t0} ms)
+`, { headers: { "content-type": "text/plain; charset=utf-8" } });
+        } catch (e) {
+          return new Response(`model: ${model}
+error: ${String(e && e.message || e).slice(0, 200)}
+`, { headers: { "content-type": "text/plain; charset=utf-8" } });
+        }
+        const head = enc.encode(`model: ${model}
+first text after: ${Date.now() - t0} ms
+----
+`);
+        const reader = body.getReader();
+        const out = new ReadableStream({
+          start(c) {
+            c.enqueue(head);
+          },
+          async pull(c) {
+            const { value, done } = await reader.read();
+            if (done) {
+              c.enqueue(enc.encode(`
+----
+total: ${Date.now() - t0} ms
+`));
+              c.close();
+            } else c.enqueue(value);
+          }
+        });
+        return new Response(out, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
       }
       if (url.searchParams.get("check") === "models" && env.AI) {
         const q = "\uAC11\uBAA9(\u7532\u6728) \uC77C\uAC04\uC778 \uC0AC\uB78C\uC758 \uC131\uACA9\uC744 \uD55C\uAD6D\uC5B4\uB85C 3\uBB38\uC7A5\uC73C\uB85C \uB530\uB73B\uD558\uAC8C \uC124\uBA85\uD574 \uC8FC\uC138\uC694. \uC601\uC5B4 \uB2E8\uC5B4\uB97C \uC4F0\uC9C0 \uB9C8\uC138\uC694.";
