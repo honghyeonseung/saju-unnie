@@ -464,6 +464,19 @@ var require_reading = __commonJS({
         let body;
         try {
           const raw = await env.AI.run(model, { messages: [{ role: "user", content: prompt }], max_tokens: 8e3, stream: true });
+          if (url.searchParams.has("raw")) {
+            const rd = raw.getReader(), dec = new TextDecoder();
+            let t = "";
+            while (t.length < 3e3) {
+              const { value, done } = await rd.read();
+              if (done) break;
+              t += dec.decode(value, { stream: true });
+            }
+            rd.cancel().catch(() => {
+            });
+            return new Response(`model: ${model}
+${t.slice(0, 3e3)}`, { headers: { "content-type": "text/plain; charset=utf-8" } });
+          }
           const st = await primed(sseToText(raw, (ev) => typeof ev.response === "string" ? ev.response : ev.choices && ev.choices[0] && ev.choices[0].delta && ev.choices[0].delta.content || ""));
           body = st && await langGate(st, "ko");
           if (!body) return new Response(`model: ${model}
