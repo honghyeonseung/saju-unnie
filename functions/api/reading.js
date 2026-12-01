@@ -127,6 +127,92 @@ ${A.birth_time_known && B.birth_time_known ? "" : "At least one birth time is un
   }
 });
 
+// src/server/headings.js
+var require_headings = __commonJS({
+  "src/server/headings.js"(exports, module) {
+    var LIFE = {
+      ko: ["\u{1F338} \uB098\uC758 \uBCC4\uBA85\uACFC \uC138 \uC904 \uC694\uC57D", "\u{1F33F} \uD0C0\uACE0\uB09C \uC131\uACA9 \u2014 \uAC89\uACFC \uC18D", "\u{1F50D} \uB0A8\uB4E4\uC774 \uBAA8\uB974\uB294 \uB098", "\u{1F4BC} \uC77C\uACFC \uC0AC\uD68C\uC0DD\uD65C", "\u{1F4B0} \uB3C8\uC758 \uD750\uB984", "\u{1F498} \uC5F0\uC560\uC640 \uC0AC\uB791", "\u{1F48D} \uACB0\uD63C\uACFC \uBC30\uC6B0\uC790", "\u{1F46A} \uC0AC\uB78C\uACFC \uAC00\uC871", "\u{1F3C3} \uAC74\uAC15 \uC2B5\uAD00", "\u{1F331} \uC5B4\uB9B0 \uC2DC\uC808 (~20\uC138)", "\u2600\uFE0F \uC804\uC131\uAE30 (20\uB300~50\uB300)", "\u{1F342} \uC778\uC0DD \uD6C4\uBC18 (60\uC138 \uC774\uD6C4)", "\u{1F4C5} \uC9C0\uAE08: {Y}\uB144\uACFC {N}\uB144", "\u{1F48C} \uB098\uC5D0\uAC8C \uC4F0\uB294 \uD3B8\uC9C0"],
+      en: ["\u{1F338} Your nickname & 3-line summary", "\u{1F33F} Born personality \u2014 outside vs inside", "\u{1F50D} What others don\u2019t know about you", "\u{1F4BC} Work & social life", "\u{1F4B0} Money", "\u{1F498} Love & dating", "\u{1F48D} Marriage & partner", "\u{1F46A} People & family", "\u{1F3C3} Health habits", "\u{1F331} Early years (to age 20)", "\u2600\uFE0F Prime years (20s\u201350s)", "\u{1F342} Later years (60+)", "\u{1F4C5} Right now: {Y} & {N}", "\u{1F48C} A letter to you"],
+      th: ["\u{1F338} \u0E09\u0E32\u0E22\u0E32\u0E02\u0E2D\u0E07\u0E04\u0E38\u0E13\u0E41\u0E25\u0E30\u0E2A\u0E23\u0E38\u0E1B 3 \u0E1A\u0E23\u0E23\u0E17\u0E31\u0E14", "\u{1F33F} \u0E19\u0E34\u0E2A\u0E31\u0E22\u0E42\u0E14\u0E22\u0E01\u0E33\u0E40\u0E19\u0E34\u0E14 \u2014 \u0E20\u0E32\u0E22\u0E19\u0E2D\u0E01\u0E41\u0E25\u0E30\u0E20\u0E32\u0E22\u0E43\u0E19", "\u{1F50D} \u0E2A\u0E34\u0E48\u0E07\u0E17\u0E35\u0E48\u0E04\u0E19\u0E2D\u0E37\u0E48\u0E19\u0E44\u0E21\u0E48\u0E23\u0E39\u0E49\u0E40\u0E01\u0E35\u0E48\u0E22\u0E27\u0E01\u0E31\u0E1A\u0E04\u0E38\u0E13", "\u{1F4BC} \u0E01\u0E32\u0E23\u0E07\u0E32\u0E19\u0E41\u0E25\u0E30\u0E2A\u0E31\u0E07\u0E04\u0E21", "\u{1F4B0} \u0E01\u0E32\u0E23\u0E40\u0E07\u0E34\u0E19", "\u{1F498} \u0E04\u0E27\u0E32\u0E21\u0E23\u0E31\u0E01\u0E41\u0E25\u0E30\u0E01\u0E32\u0E23\u0E40\u0E14\u0E15", "\u{1F48D} \u0E01\u0E32\u0E23\u0E41\u0E15\u0E48\u0E07\u0E07\u0E32\u0E19\u0E41\u0E25\u0E30\u0E04\u0E39\u0E48\u0E04\u0E23\u0E2D\u0E07", "\u{1F46A} \u0E1C\u0E39\u0E49\u0E04\u0E19\u0E41\u0E25\u0E30\u0E04\u0E23\u0E2D\u0E1A\u0E04\u0E23\u0E31\u0E27", "\u{1F3C3} \u0E19\u0E34\u0E2A\u0E31\u0E22\u0E14\u0E39\u0E41\u0E25\u0E2A\u0E38\u0E02\u0E20\u0E32\u0E1E", "\u{1F331} \u0E27\u0E31\u0E22\u0E40\u0E14\u0E47\u0E01 (\u0E16\u0E36\u0E07 20 \u0E1B\u0E35)", "\u2600\uFE0F \u0E0A\u0E48\u0E27\u0E07\u0E23\u0E38\u0E48\u0E07\u0E42\u0E23\u0E08\u0E19\u0E4C (20\u201350 \u0E1B\u0E35)", "\u{1F342} \u0E0A\u0E48\u0E27\u0E07\u0E1A\u0E31\u0E49\u0E19\u0E1B\u0E25\u0E32\u0E22 (60 \u0E1B\u0E35\u0E02\u0E36\u0E49\u0E19\u0E44\u0E1B)", "\u{1F4C5} \u0E15\u0E2D\u0E19\u0E19\u0E35\u0E49: \u0E1B\u0E35 {Y} \u0E41\u0E25\u0E30 {N}", "\u{1F48C} \u0E08\u0E14\u0E2B\u0E21\u0E32\u0E22\u0E16\u0E36\u0E07\u0E04\u0E38\u0E13"],
+      vi: ["\u{1F338} Bi\u1EC7t danh c\u1EE7a b\u1EA1n & t\xF3m t\u1EAFt 3 d\xF2ng", "\u{1F33F} T\xEDnh c\xE1ch b\u1EA9m sinh \u2014 b\xEAn ngo\xE0i v\xE0 b\xEAn trong", "\u{1F50D} \u0110i\u1EC1u ng\u01B0\u1EDDi kh\xE1c kh\xF4ng bi\u1EBFt v\u1EC1 b\u1EA1n", "\u{1F4BC} C\xF4ng vi\u1EC7c & x\xE3 h\u1ED9i", "\u{1F4B0} Ti\u1EC1n b\u1EA1c", "\u{1F498} T\xECnh y\xEAu & h\u1EB9n h\xF2", "\u{1F48D} H\xF4n nh\xE2n & b\u1EA1n \u0111\u1EDDi", "\u{1F46A} M\u1ECDi ng\u01B0\u1EDDi & gia \u0111\xECnh", "\u{1F3C3} Th\xF3i quen s\u1EE9c kh\u1ECFe", "\u{1F331} Tu\u1ED5i th\u01A1 (\u0111\u1EBFn 20 tu\u1ED5i)", "\u2600\uFE0F Th\u1EDDi k\u1EF3 \u0111\u1EC9nh cao (20\u201350 tu\u1ED5i)", "\u{1F342} Nh\u1EEFng n\u0103m sau (60+)", "\u{1F4C5} Ngay b\xE2y gi\u1EDD: {Y} & {N}", "\u{1F48C} L\xE1 th\u01B0 g\u1EEDi b\u1EA1n"],
+      id: ["\u{1F338} Julukanmu & ringkasan 3 baris", "\u{1F33F} Kepribadian bawaan \u2014 luar dan dalam", "\u{1F50D} Hal yang orang lain tidak tahu tentangmu", "\u{1F4BC} Kerja & kehidupan sosial", "\u{1F4B0} Uang", "\u{1F498} Cinta & kencan", "\u{1F48D} Pernikahan & pasangan", "\u{1F46A} Orang-orang & keluarga", "\u{1F3C3} Kebiasaan sehat", "\u{1F331} Masa kecil (sampai 20 tahun)", "\u2600\uFE0F Masa jaya (20-an\u201350-an)", "\u{1F342} Masa tua (60+)", "\u{1F4C5} Saat ini: {Y} & {N}", "\u{1F48C} Surat untukmu"],
+      es: ["\u{1F338} Tu apodo y resumen en 3 l\xEDneas", "\u{1F33F} Personalidad innata \u2014 por fuera y por dentro", "\u{1F50D} Lo que otros no saben de ti", "\u{1F4BC} Trabajo y vida social", "\u{1F4B0} Dinero", "\u{1F498} Amor y citas", "\u{1F48D} Matrimonio y pareja", "\u{1F46A} Personas y familia", "\u{1F3C3} H\xE1bitos de salud", "\u{1F331} Primeros a\xF1os (hasta los 20)", "\u2600\uFE0F A\xF1os de plenitud (20\u201350)", "\u{1F342} A\xF1os posteriores (60+)", "\u{1F4C5} Ahora mismo: {Y} y {N}", "\u{1F48C} Una carta para ti"],
+      ja: ["\u{1F338} \u3042\u306A\u305F\u306E\u30CB\u30C3\u30AF\u30CD\u30FC\u30E0\u30683\u884C\u307E\u3068\u3081", "\u{1F33F} \u751F\u307E\u308C\u6301\u3063\u305F\u6027\u683C \u2014 \u5916\u3068\u5185", "\u{1F50D} \u4ED6\u306E\u4EBA\u304C\u77E5\u3089\u306A\u3044\u3042\u306A\u305F", "\u{1F4BC} \u4ED5\u4E8B\u3068\u4EBA\u9593\u95A2\u4FC2", "\u{1F4B0} \u304A\u91D1", "\u{1F498} \u604B\u611B", "\u{1F48D} \u7D50\u5A5A\u3068\u30D1\u30FC\u30C8\u30CA\u30FC", "\u{1F46A} \u4EBA\u3068\u5BB6\u65CF", "\u{1F3C3} \u5065\u5EB7\u7FD2\u6163", "\u{1F331} \u5B50\u3069\u3082\u6642\u4EE3\uFF08\u301C20\u6B73\uFF09", "\u2600\uFE0F \u6700\u76DB\u671F\uFF0820\u4EE3\u301C50\u4EE3\uFF09", "\u{1F342} \u4EBA\u751F\u5F8C\u534A\uFF0860\u6B73\u301C\uFF09", "\u{1F4C5} \u3044\u307E\uFF1A{Y}\u5E74\u3068{N}\u5E74", "\u{1F48C} \u3042\u306A\u305F\u3078\u306E\u624B\u7D19"],
+      zh: ["\u{1F338} \u4F60\u7684\u7DBD\u865F\u8207\u4E09\u884C\u7E3D\u7D50", "\u{1F33F} \u5929\u751F\u6027\u683C \u2014 \u5916\u5728\u8207\u5167\u5728", "\u{1F50D} \u5225\u4EBA\u4E0D\u77E5\u9053\u7684\u4F60", "\u{1F4BC} \u5DE5\u4F5C\u8207\u793E\u4EA4", "\u{1F4B0} \u91D1\u9322", "\u{1F498} \u6200\u611B\u8207\u7D04\u6703", "\u{1F48D} \u5A5A\u59FB\u8207\u4F34\u4FB6", "\u{1F46A} \u4EBA\u969B\u8207\u5BB6\u5EAD", "\u{1F3C3} \u5065\u5EB7\u7FD2\u6163", "\u{1F331} \u7AE5\u5E74\uFF08\uFF5E20\u6B72\uFF09", "\u2600\uFE0F \u9EC3\u91D1\u6642\u671F\uFF0820\uFF5E50\u591A\u6B72\uFF09", "\u{1F342} \u4EBA\u751F\u5F8C\u534A\uFF0860\u6B72\u4EE5\u5F8C\uFF09", "\u{1F4C5} \u73FE\u5728\uFF1A{Y}\u5E74\u8207{N}\u5E74", "\u{1F48C} \u5BEB\u7D66\u4F60\u7684\u4E00\u5C01\u4FE1"]
+    };
+    var COMPAT = {
+      ko: ["\u{1F338} \uC6B0\uB9AC \uCEE4\uD50C \uBCC4\uBA85\uACFC \uC138 \uC904 \uC694\uC57D", "\u2728 \uCCAB\uC778\uC0C1\uACFC \uB04C\uB9BC", "\u{1F4AC} \uC6B0\uB9AC\uC758 \uB300\uD654", "\u26A1 \uB2E4\uD234 \uB54C", "\u{1F4B0} \uCEE4\uD50C\uC758 \uB3C8", "\u{1F381} \uC11C\uB85C\uC5D0\uAC8C \uC8FC\uB294 \uAC83", "\u{1F4C5} \uC88B\uC740 \uD0C0\uC774\uBC0D", "\u{1F48C} \uB450 \uC0AC\uB78C\uC5D0\uAC8C \uC4F0\uB294 \uD3B8\uC9C0"],
+      en: ["\u{1F338} Your couple nickname & 3-line summary", "\u2728 First impression & attraction", "\u{1F4AC} How you talk", "\u26A1 When you fight", "\u{1F4B0} Money as a couple", "\u{1F381} What you give each other", "\u{1F4C5} Timing", "\u{1F48C} A letter to you two"],
+      th: ["\u{1F338} \u0E09\u0E32\u0E22\u0E32\u0E04\u0E39\u0E48\u0E23\u0E31\u0E01\u0E41\u0E25\u0E30\u0E2A\u0E23\u0E38\u0E1B 3 \u0E1A\u0E23\u0E23\u0E17\u0E31\u0E14", "\u2728 \u0E04\u0E27\u0E32\u0E21\u0E1B\u0E23\u0E30\u0E17\u0E31\u0E1A\u0E43\u0E08\u0E41\u0E23\u0E01\u0E41\u0E25\u0E30\u0E41\u0E23\u0E07\u0E14\u0E36\u0E07\u0E14\u0E39\u0E14", "\u{1F4AC} \u0E27\u0E34\u0E18\u0E35\u0E04\u0E38\u0E22\u0E01\u0E31\u0E19", "\u26A1 \u0E40\u0E27\u0E25\u0E32\u0E17\u0E30\u0E40\u0E25\u0E32\u0E30\u0E01\u0E31\u0E19", "\u{1F4B0} \u0E40\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E40\u0E07\u0E34\u0E19\u0E02\u0E2D\u0E07\u0E04\u0E39\u0E48\u0E23\u0E31\u0E01", "\u{1F381} \u0E2A\u0E34\u0E48\u0E07\u0E17\u0E35\u0E48\u0E21\u0E2D\u0E1A\u0E43\u0E2B\u0E49\u0E01\u0E31\u0E19", "\u{1F4C5} \u0E08\u0E31\u0E07\u0E2B\u0E27\u0E30\u0E40\u0E27\u0E25\u0E32", "\u{1F48C} \u0E08\u0E14\u0E2B\u0E21\u0E32\u0E22\u0E16\u0E36\u0E07\u0E04\u0E38\u0E13\u0E17\u0E31\u0E49\u0E07\u0E2A\u0E2D\u0E07"],
+      vi: ["\u{1F338} Bi\u1EC7t danh c\u1EB7p \u0111\xF4i & t\xF3m t\u1EAFt 3 d\xF2ng", "\u2728 \u1EA4n t\u01B0\u1EE3ng \u0111\u1EA7u & s\u1EE9c h\xFAt", "\u{1F4AC} C\xE1ch hai b\u1EA1n tr\xF2 chuy\u1EC7n", "\u26A1 Khi c\xE3i nhau", "\u{1F4B0} Ti\u1EC1n b\u1EA1c c\u1EE7a c\u1EB7p \u0111\xF4i", "\u{1F381} \u0110i\u1EC1u hai b\u1EA1n trao cho nhau", "\u{1F4C5} Th\u1EDDi \u0111i\u1EC3m", "\u{1F48C} L\xE1 th\u01B0 g\u1EEDi hai b\u1EA1n"],
+      id: ["\u{1F338} Julukan pasangan & ringkasan 3 baris", "\u2728 Kesan pertama & ketertarikan", "\u{1F4AC} Cara kalian bicara", "\u26A1 Saat bertengkar", "\u{1F4B0} Uang sebagai pasangan", "\u{1F381} Yang kalian berikan satu sama lain", "\u{1F4C5} Waktu yang tepat", "\u{1F48C} Surat untuk kalian berdua"],
+      es: ["\u{1F338} Su apodo de pareja y resumen en 3 l\xEDneas", "\u2728 Primera impresi\xF3n y atracci\xF3n", "\u{1F4AC} C\xF3mo hablan", "\u26A1 Cuando discuten", "\u{1F4B0} El dinero en pareja", "\u{1F381} Lo que se dan el uno al otro", "\u{1F4C5} El momento", "\u{1F48C} Una carta para ustedes dos"],
+      ja: ["\u{1F338} \u3075\u305F\u308A\u306E\u30CB\u30C3\u30AF\u30CD\u30FC\u30E0\u30683\u884C\u307E\u3068\u3081", "\u2728 \u7B2C\u4E00\u5370\u8C61\u3068\u60F9\u304B\u308C\u5408\u3046\u3068\u3053\u308D", "\u{1F4AC} \u3075\u305F\u308A\u306E\u4F1A\u8A71", "\u26A1 \u3051\u3093\u304B\u306E\u3068\u304D", "\u{1F4B0} \u3075\u305F\u308A\u306E\u304A\u91D1", "\u{1F381} \u304A\u4E92\u3044\u306B\u4E0E\u3048\u308B\u3082\u306E", "\u{1F4C5} \u30BF\u30A4\u30DF\u30F3\u30B0", "\u{1F48C} \u3075\u305F\u308A\u3078\u306E\u624B\u7D19"],
+      zh: ["\u{1F338} \u4F60\u5011\u7684\u60C5\u4FB6\u7DBD\u865F\u8207\u4E09\u884C\u7E3D\u7D50", "\u2728 \u7B2C\u4E00\u5370\u8C61\u8207\u5438\u5F15\u529B", "\u{1F4AC} \u4F60\u5011\u600E\u9EBC\u804A\u5929", "\u26A1 \u5435\u67B6\u7684\u6642\u5019", "\u{1F4B0} \u5169\u4EBA\u7684\u91D1\u9322", "\u{1F381} \u4F60\u5011\u7D66\u5F7C\u6B64\u7684", "\u{1F4C5} \u6642\u6A5F", "\u{1F48C} \u5BEB\u7D66\u4F60\u5011\u5169\u4EBA\u7684\u4FE1"]
+    };
+    var LIFE_EN = ["nickname", "born personality", "what others don", "work & social", "money \u2014", "love & dating", "marriage & partner", "people & family", "health habits", "early years", "prime years", "later years", "right now", "a letter to you"];
+    var COMPAT_EN = ["couple nickname", "first impression", "how you talk", "when you fight", "money as a couple", "what you give each other", "timing \u2014", "a letter to you two"];
+    var OWN = { ko: /[가-힣]/g, th: /[฀-๿]/g, ja: /[぀-ヿ一-鿿]/g, zh: /[一-鿿]/g };
+    function fixHeading(line, kind, lang, years) {
+      if (lang === "en") return line;
+      const m2 = /^(#{1,3})\s*(\d{1,2})[.)]\s*(.*)$/.exec(line);
+      if (!m2) return line;
+      const n = parseInt(m2[2], 10), text = m2[3];
+      const table = (kind === "compat" ? COMPAT : LIFE)[lang];
+      const en = kind === "compat" ? COMPAT_EN : LIFE_EN;
+      if (!table || n < 1 || n > table.length) return line;
+      const low = text.toLowerCase();
+      let bad = en.some((p) => low.includes(p)) || / — .*\b(the|your|you|they|from|with)\b/i.test(text);
+      if (!bad && OWN[lang]) {
+        const own = (text.match(OWN[lang]) || []).length, latin = (text.match(/[A-Za-z]/g) || []).length;
+        bad = latin > 6 && latin > own;
+      }
+      if (!bad) return line;
+      const h = table[n - 1].replace("{Y}", years[0]).replace("{N}", years[1]);
+      return `## ${n}. ${h}`;
+    }
+    function headingFixer(stream, kind, lang, years) {
+      if (!stream || lang === "en") return stream;
+      const reader = stream.getReader(), dec = new TextDecoder(), enc = new TextEncoder();
+      let buf = "";
+      return new ReadableStream({
+        async pull(c) {
+          for (; ; ) {
+            const { value, done } = await reader.read();
+            if (done) {
+              if (buf) c.enqueue(enc.encode(fixHeading(buf, kind, lang, years)));
+              c.close();
+              return;
+            }
+            buf += dec.decode(value, { stream: true });
+            const i = buf.lastIndexOf("\n");
+            if (i < 0) {
+              if (!/^\s*#/.test(buf) && buf.length > 0) {
+                c.enqueue(enc.encode(buf));
+                buf = "";
+                return;
+              }
+              continue;
+            }
+            const ready = buf.slice(0, i + 1), rest = buf.slice(i + 1);
+            buf = rest;
+            c.enqueue(enc.encode(ready.split("\n").map((l) => fixHeading(l, kind, lang, years)).join("\n")));
+            if (buf && !/^\s*#/.test(buf)) {
+              c.enqueue(enc.encode(buf));
+              buf = "";
+            }
+            return;
+          }
+        },
+        cancel() {
+          reader.cancel();
+        }
+      });
+    }
+    module.exports = { headingFixer, fixHeading };
+  }
+});
+
 // src/server/sample_chart.json
 var require_sample_chart = __commonJS({
   "src/server/sample_chart.json"(exports, module) {
@@ -138,6 +224,7 @@ var require_sample_chart = __commonJS({
 var require_reading = __commonJS({
   "src/server/reading.js"(exports, module) {
     var { buildPrompt, buildCompatPrompt, LANG_NAME } = require_prompts();
+    var { headingFixer } = require_headings();
     var MAX_BODY = 24e3;
     var json = (obj, status) => new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json" } });
     function cleanName(v) {
@@ -169,11 +256,12 @@ var require_reading = __commonJS({
       }
       const lang = LANG_NAME[body.lang] ? body.lang : "en";
       const p = body.payload || {};
-      let prompt, maxTokens;
+      let prompt, maxTokens, hctx;
       if (body.kind === "life" && isChart(p.data)) {
         p.data.name = cleanName(p.data.name);
         prompt = buildPrompt(p.data, lang);
         maxTokens = 12e3;
+        hctx = { kind: "life", years: [p.data.this_year && p.data.this_year.year || "", p.data.next_year && p.data.next_year.year || ""] };
       } else if (body.kind === "compat" && isChart(p.A) && isChart(p.B) && p.c && p.areas) {
         p.A.name = cleanName(p.A.name);
         p.B.name = cleanName(p.B.name);
@@ -184,6 +272,7 @@ var require_reading = __commonJS({
         });
         prompt = buildCompatPrompt(p.A, p.B, c, areas, lang);
         maxTokens = 7e3;
+        hctx = { kind: "compat", years: ["", ""] };
       } else {
         return json({ code: "bad_request" }, 400);
       }
@@ -194,7 +283,7 @@ var require_reading = __commonJS({
       const order = (env.PROVIDERS || "gemini,workers-ai,anthropic").split(",").map((x) => x.trim());
       let lastCode = "not_configured";
       for (const p2 of order) {
-        const r = await callProvider(p2, env, prompt, maxTokens, null, lang);
+        const r = await callProvider(p2, env, prompt, maxTokens, null, lang, hctx);
         if (r.stream) r.stream = await primed(r.stream);
         if (!r.stream && !r.code) r.code = "empty";
         if (r.stream) return new Response(r.stream, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-provider": p2 } });
@@ -344,7 +433,8 @@ var require_reading = __commonJS({
     }
     var CANDIDATES = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/google/gemma-4-26b-a4b-it", "@cf/qwen/qwen3.8-27b", "@cf/openai/gpt-oss-120b", "@cf/aisingapore/gemma-sea-lion-v4-27b-it", "@cf/zai-org/glm-5.3-flash", "@cf/deepseek-ai/deepseek-v4.1-flash-1017", "@cf/mistralai/mistral-small-3.1-24b-instruct", "@cf/meta/llama-4-scout-17b-16e-instruct"];
     var WORKERS_MODELS = ["@cf/openai/gpt-oss-120b", "@cf/mistralai/mistral-small-3.1-24b-instruct", "@cf/aisingapore/gemma-sea-lion-v4-27b-it"];
-    async function callProvider(p, env, prompt, maxTokens, log, lang) {
+    async function callProvider(p, env, prompt, maxTokens, log, lang, hctx) {
+      const fix = (st) => st && hctx ? headingFixer(st, hctx.kind, lang, hctx.years) : st;
       const note = (x) => {
         if (log) log.push(x);
       };
@@ -368,7 +458,7 @@ var require_reading = __commonJS({
             if (res.status === 400) res = await ask(base);
             if (res.ok && res.body) {
               const st = await primed(sseToText(res.body, (ev) => (ev.candidates && ev.candidates[0] && ev.candidates[0].content && ev.candidates[0].content.parts || []).map((x) => x.thought ? "" : x.text || "").join("")));
-              const ok = st && await langGate(st, lang);
+              const ok = st && await langGate(fix(st), lang);
               if (ok) {
                 note({ p, model, ok: true });
                 return { stream: ok };
@@ -394,7 +484,7 @@ var require_reading = __commonJS({
             try {
               const body = await env.AI.run(model, { messages: [{ role: "user", content: prompt }], max_tokens: Math.min(maxTokens, 8e3), stream: true });
               const st = await primed(sseToText(body, (ev) => typeof ev.response === "string" ? ev.response : ev.choices && ev.choices[0] && ev.choices[0].delta && ev.choices[0].delta.content || ""));
-              const ok = st && await langGate(st, lang);
+              const ok = st && await langGate(fix(st), lang);
               if (ok) {
                 note({ p, model, ok: true });
                 return { stream: ok };
@@ -478,7 +568,9 @@ var require_reading = __commonJS({
 ${t.slice(0, 3e3)}`, { headers: { "content-type": "text/plain; charset=utf-8" } });
           }
           const st = await primed(sseToText(raw, (ev) => typeof ev.response === "string" ? ev.response : ev.choices && ev.choices[0] && ev.choices[0].delta && ev.choices[0].delta.content || ""));
-          body = st && (url.searchParams.has("nogate") ? st : await langGate(st, "ko"));
+          const sd = require_sample_chart();
+          const fx = st && headingFixer(st, "life", "ko", [sd.this_year.year, sd.next_year.year]);
+          body = fx && (url.searchParams.has("nogate") ? fx : await langGate(fx, "ko"));
           if (!body) return new Response(`model: ${model}
 result: empty, too slow or wrong language (${Date.now() - t0} ms)
 `, { headers: { "content-type": "text/plain; charset=utf-8" } });
