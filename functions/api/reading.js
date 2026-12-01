@@ -336,7 +336,7 @@ var require_reading = __commonJS({
       return list;
     }
     var CANDIDATES = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/google/gemma-4-26b-a4b-it", "@cf/qwen/qwen3.8-27b", "@cf/openai/gpt-oss-120b", "@cf/aisingapore/gemma-sea-lion-v4-27b-it", "@cf/zai-org/glm-5.3-flash", "@cf/deepseek-ai/deepseek-v4.1-flash-1017", "@cf/mistralai/mistral-small-3.1-24b-instruct", "@cf/meta/llama-4-scout-17b-16e-instruct"];
-    var WORKERS_MODELS = ["@cf/openai/gpt-oss-120b", "@cf/mistralai/mistral-small-3.1-24b-instruct", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"];
+    var WORKERS_MODELS = ["@cf/openai/gpt-oss-120b", "@cf/mistralai/mistral-small-3.1-24b-instruct", "@cf/aisingapore/gemma-sea-lion-v4-27b-it"];
     async function callProvider(p, env, prompt, maxTokens, log, lang) {
       const note = (x) => {
         if (log) log.push(x);
