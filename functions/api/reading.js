@@ -228,7 +228,7 @@ The text after the dash (\u2014) in each line below is an instruction for you, N
 ${data.birth_time_known ? "" : "Birth time is unknown: do not use the hour pillar; in section 1 add one gentle line that a few details (children, later years) are less precise without the birth time.\n"}
 === STYLE RULES (very important) ===
 - Short paragraphs: max 3 sentences each, 2-3 paragraphs per section. Mobile readers.
-- In every section include exactly one line that starts with "\u{1F50E} " giving the saju reason in plain words, e.g. "\u{1F50E} Your chart has three Metal and no Wood, so...". One technical term at most, explained.
+- In every section include exactly one line that starts with "\u{1F50E} " giving the saju reason in everyday words that a 12-year-old could follow: talk about the five elements as nature (water, fire, a tree, soil, metal) and what they do, e.g. "\u{1F50E} Your chart has lots of metal and little water \u2014 like a sharp knife with no water to cool it, so you push hard and forget to rest." Never use ten-god names (\uC815\uAD00, \uD3B8\uC7AC, \uC0C1\uAD00, Resource, Officer\u2026), Chinese characters, or saju jargon such as clash, combination, luck pillar or day master in this line. No English words when writing another language.
 - Use at least one vivid image or metaphor per section (a scene, an object, a sport, food) \u2014 but not the same image twice.
 - Be specific, not generic. Avoid lines that fit everyone ("you are sometimes shy but sometimes outgoing"). Tie each claim to the data.
 - Balance: about two strengths for each weakness. Weaknesses are written as "watch out for X \u2014 try Y instead", never as insults (never "irresponsible", "selfish", "you will be insulted").
@@ -278,7 +278,7 @@ The text after the dash (\u2014) is an instruction for you, NOT part of the head
 ${A.birth_time_known && B.birth_time_known ? "" : "At least one birth time is unknown: do not use that hour pillar.\n"}
 === STYLE RULES ===
 - Short paragraphs, max 3 sentences. Mobile readers.
-- In every section, one line starting with "\u{1F50E} " giving the saju reason in plain words.
+- In every section, one line starting with "\u{1F50E} " giving the saju reason in everyday words that a 12-year-old could follow: talk about the five elements as nature (water, fire, a tree, soil, metal) and what they do, e.g. "\u{1F50E} Your chart has lots of metal and little water \u2014 like a sharp knife with no water to cool it, so you push hard and forget to rest." Never use ten-god names (\uC815\uAD00, \uD3B8\uC7AC, \uC0C1\uAD00, Resource, Officer\u2026), Chinese characters, or saju jargon such as clash, combination, luck pillar or day master in this line. No English words when writing another language.
 - Use the names "${an}" and "${bn}" naturally. Treat them as equals; no gender stereotypes; the pair may be any genders or friends.
 - No fear: never predict breakups, divorce, cheating, death or illness. Use "tends to", "a good time to".
 - Practical, doable tips (a phrase, a date idea, a money rule).
@@ -315,7 +315,7 @@ Use exactly these four bold labels, in this order, copied exactly:
 1-2 sentences that answer the question directly.
 
 **${lab.why}**
-2-3 short sentences: the saju reason in plain words (one technical term at most, explained).
+2-3 short sentences: the saju reason in everyday words that a 12-year-old could follow: talk about the five elements as nature (water, fire, a tree, soil, metal) and what they do, e.g. "\u{1F50E} Your chart has lots of metal and little water \u2014 like a sharp knife with no water to cool it, so you push hard and forget to rest." Never use ten-god names (\uC815\uAD00, \uD3B8\uC7AC, \uC0C1\uAD00, Resource, Officer\u2026), Chinese characters, or saju jargon such as clash, combination, luck pillar or day master in this line. No English words when writing another language. Months and years are fine.
 
 **${lab.todo}**
 - 2 or 3 concrete actions, each one line.
