@@ -478,7 +478,7 @@ var require_reading = __commonJS({
 ${t.slice(0, 3e3)}`, { headers: { "content-type": "text/plain; charset=utf-8" } });
           }
           const st = await primed(sseToText(raw, (ev) => typeof ev.response === "string" ? ev.response : ev.choices && ev.choices[0] && ev.choices[0].delta && ev.choices[0].delta.content || ""));
-          body = st && await langGate(st, "ko");
+          body = st && (url.searchParams.has("nogate") ? st : await langGate(st, "ko"));
           if (!body) return new Response(`model: ${model}
 result: empty, too slow or wrong language (${Date.now() - t0} ms)
 `, { headers: { "content-type": "text/plain; charset=utf-8" } });
