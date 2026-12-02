@@ -491,7 +491,7 @@ var require_reading = __commonJS({
         return json({ code: "payment_required" }, 402);
       }
       if (!await countVisitor(env, request)) return json({ code: "daily_limit" }, 429);
-      const order = (env.PROVIDERS || "gemini,workers-ai,anthropic").split(",").map((x) => x.trim());
+      const order = (env.PROVIDERS || "gemini,groq,workers-ai,anthropic").split(",").map((x) => x.trim());
       let lastCode = "not_configured";
       for (const p2 of order) {
         const r = await callProvider(p2, env, prompt, maxTokens, null, lang, hctx);
@@ -642,6 +642,26 @@ var require_reading = __commonJS({
       geminiCache = { t: Date.now(), list };
       return list;
     }
+    var cooled = /* @__PURE__ */ new Map();
+    function nextResetMs() {
+      return Date.now() + 60 * 6e4;
+    }
+    function cool(k) {
+      cooled.set(k, nextResetMs());
+    }
+    function cooling(k) {
+      const t = cooled.get(k);
+      if (!t) return false;
+      if (Date.now() > t) {
+        cooled.delete(k);
+        return false;
+      }
+      return true;
+    }
+    var gemmaSize = (n) => {
+      const m2 = /(\d+)b/i.exec(n);
+      return m2 ? +m2[1] : 0;
+    };
     var CANDIDATES = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/google/gemma-4-26b-a4b-it", "@cf/qwen/qwen3.8-27b", "@cf/openai/gpt-oss-120b", "@cf/aisingapore/gemma-sea-lion-v4-27b-it", "@cf/zai-org/glm-5.3-flash", "@cf/deepseek-ai/deepseek-v4.1-flash-1017", "@cf/mistralai/mistral-small-3.1-24b-instruct", "@cf/meta/llama-4-scout-17b-16e-instruct"];
     var WORKERS_MODELS = ["@cf/openai/gpt-oss-120b", "@cf/mistralai/mistral-small-3.1-24b-instruct", "@cf/aisingapore/gemma-sea-lion-v4-27b-it"];
     async function callProvider(p, env, prompt, maxTokens, log, lang, hctx) {
@@ -655,7 +675,8 @@ var require_reading = __commonJS({
             note({ p, skip: "no GEMINI_API_KEY" });
             return { code: "skip" };
           }
-          const models = (await geminiModels(env)).slice(0, 6);
+          const all = (await geminiModels(env)).filter((m2) => !cooling(m2));
+          const models = [...all.filter((m2) => !/gemma/i.test(m2)).slice(0, 4), ...all.filter((m2) => /gemma/i.test(m2)).sort((a, b) => gemmaSize(b) - gemmaSize(a)).slice(0, 3)];
           let code = "upstream_error";
           for (const model of models) {
             const ask = (gc) => gfetch(env, `/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
@@ -664,9 +685,13 @@ var require_reading = __commonJS({
               body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: gc })
             });
             const base = { maxOutputTokens: maxTokens + 4e3, temperature: 0.9 };
-            let res = await ask({ ...base, thinkingConfig: { thinkingLevel: "low" } });
-            if (res.status === 400) res = await ask({ ...base, thinkingConfig: { thinkingBudget: 512 } });
-            if (res.status === 400) res = await ask(base);
+            let res;
+            if (/gemma/i.test(model)) res = await ask(base);
+            else {
+              res = await ask({ ...base, thinkingConfig: { thinkingLevel: "low" } });
+              if (res.status === 400) res = await ask({ ...base, thinkingConfig: { thinkingBudget: 512 } });
+              if (res.status === 400) res = await ask(base);
+            }
             if (res.ok && res.body) {
               const st = await primed(sseToText(res.body, (ev) => (ev.candidates && ev.candidates[0] && ev.candidates[0].content && ev.candidates[0].content.parts || []).map((x) => x.thought ? "" : x.text || "").join("")));
               const ok = st && await langGate(fix(st), lang);
@@ -677,10 +702,48 @@ var require_reading = __commonJS({
               note({ p, model, empty_slow_or_wrong_language: true });
               continue;
             }
-            const txt = (await res.text().catch(() => "")).slice(0, 220);
+            const full = await res.text().catch(() => "");
+            const txt = full.slice(0, 220);
             note({ p, model, status: res.status, error: txt });
             if (res.status === 404 && geminiCache) geminiCache.list = geminiCache.list.filter((x) => x !== model);
-            if (res.status === 429) code = "quota";
+            if (res.status === 429) {
+              code = "quota";
+              if (/per.?day|daily|PerDay/i.test(full)) cool(model);
+            }
+            if (res.status === 401 || res.status === 403) return { code: "upstream_error" };
+          }
+          return { code };
+        }
+        if (p === "groq") {
+          if (!env.GROQ_API_KEY) {
+            note({ p, skip: "no GROQ_API_KEY" });
+            return { code: "skip" };
+          }
+          const models = (env.GROQ_MODELS || "openai/gpt-oss-120b,qwen/qwen3.8-27b,llama-3.3-70b-versatile,meta-llama/llama-4-scout-17b-16e-instruct").split(",").map((x) => x.trim()).filter((m2) => !cooling("groq:" + m2));
+          let code = "upstream_error";
+          for (const model of models) {
+            const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+              method: "POST",
+              headers: { authorization: `Bearer ${env.GROQ_API_KEY}`, "content-type": "application/json" },
+              body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }], max_tokens: Math.min(maxTokens, 8e3), temperature: 0.9, stream: true, .../gpt-oss/.test(model) ? { reasoning_effort: "low" } : {} })
+            }).catch((e) => ({ ok: false, status: 0, text: async () => String(e) }));
+            if (res.ok && res.body) {
+              const st = await primed(sseToText(res.body, (ev) => ev.choices && ev.choices[0] && ev.choices[0].delta && ev.choices[0].delta.content || ""));
+              const ok = st && await langGate(fix(st), lang);
+              if (ok) {
+                note({ p, model, ok: true });
+                return { stream: ok };
+              }
+              note({ p, model, empty_slow_or_wrong_language: true });
+              continue;
+            }
+            const full = await res.text().catch(() => "");
+            const txt = full.slice(0, 220);
+            note({ p, model, status: res.status, error: txt });
+            if (res.status === 429) {
+              code = "quota";
+              if (/per day|TPD|RPD|daily/i.test(full)) cool("groq:" + model);
+            }
             if (res.status === 401 || res.status === 403) return { code: "upstream_error" };
           }
           return { code };
@@ -689,6 +752,10 @@ var require_reading = __commonJS({
           if (!env.AI) {
             note({ p, skip: "no AI binding" });
             return { code: "skip" };
+          }
+          if (cooling("workers-ai")) {
+            note({ p, skip: "daily free allocation used up" });
+            return { code: "quota" };
           }
           const models = env.WORKERS_AI_MODEL ? [env.WORKERS_AI_MODEL] : WORKERS_MODELS;
           for (const model of models) {
@@ -702,7 +769,12 @@ var require_reading = __commonJS({
               }
               note({ p, model, empty_slow_or_wrong_language: true });
             } catch (e) {
-              note({ p, model, error: String(e && e.message || e).slice(0, 220) });
+              const m2 = String(e && e.message || e);
+              note({ p, model, error: m2.slice(0, 220) });
+              if (/4006|daily free allocation/.test(m2)) {
+                cool("workers-ai");
+                break;
+              }
             }
           }
           return { code: "upstream_error" };
@@ -737,9 +809,10 @@ var require_reading = __commonJS({
         const out = { colo, relay: !!env.GEMINI_RELAY, list_ms: 0, models: [], tries: [] };
         const t0 = Date.now();
         geminiCache = null;
-        out.models = (await geminiModels(env)).slice(0, 8);
+        out.models = await geminiModels(env);
         out.list_ms = Date.now() - t0;
-        for (const model of out.models.slice(0, 3)) {
+        const gem = out.models.filter((m2) => /gemma/i.test(m2)).sort((a, b) => gemmaSize(b) - gemmaSize(a)).slice(0, 2);
+        for (const model of [...out.models.filter((m2) => !/gemma/i.test(m2)).slice(0, 2), ...gem]) {
           const t1 = Date.now();
           try {
             const res = await gfetch(env, `/v1beta/models/${model}:generateContent`, {
@@ -827,7 +900,7 @@ total: ${Date.now() - t0} ms
         }
         return new Response(JSON.stringify(out, null, 2), { headers: { "content-type": "application/json; charset=utf-8" } });
       }
-      const order = (env.PROVIDERS || "gemini,workers-ai,anthropic").split(",").map((x) => x.trim());
+      const order = (env.PROVIDERS || "gemini,groq,workers-ai,anthropic").split(",").map((x) => x.trim());
       const report = { colo, has: { GEMINI_API_KEY: !!env.GEMINI_API_KEY, AI_binding: !!env.AI, ANTHROPIC_API_KEY: !!env.ANTHROPIC_API_KEY, LIMITS_kv: !!env.LIMITS }, tests: [] };
       if (env.GEMINI_API_KEY) report.gemini_models = (await geminiModels(env)).slice(0, 5);
       for (const p of order) {
