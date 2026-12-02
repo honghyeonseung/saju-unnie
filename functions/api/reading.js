@@ -735,7 +735,7 @@ var require_reading = __commonJS({
             note({ p, skip: "no GROQ_API_KEY" });
             return { code: "skip" };
           }
-          const models = (env.GROQ_MODELS || "openai/gpt-oss-120b,qwen/qwen3.8-27b,llama-3.3-70b-versatile,meta-llama/llama-4-scout-17b-16e-instruct").split(",").map((x) => x.trim()).filter((m2) => !cooling("groq:" + m2));
+          const models = (env.GROQ_MODELS || "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b").split(",").map((x) => x.trim()).filter((m2) => !cooling("groq:" + m2));
           let code = "upstream_error";
           for (const model of models) {
             const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -824,7 +824,7 @@ var require_reading = __commonJS({
       if (url.searchParams.get("check") === "groq") {
         if (!env.GROQ_API_KEY) return json({ groq: "no GROQ_API_KEY" }, 200);
         const out = { tries: [] };
-        for (const model of (env.GROQ_MODELS || "openai/gpt-oss-120b,qwen/qwen3.8-27b,llama-3.3-70b-versatile,meta-llama/llama-4-scout-17b-16e-instruct").split(",")) {
+        for (const model of (env.GROQ_MODELS || "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b").split(",")) {
           const t1 = Date.now();
           try {
             const res = await fetch("https://api.groq.com/openai/v1/chat/completions", { method: "POST", headers: { authorization: `Bearer ${env.GROQ_API_KEY}`, "content-type": "application/json" }, body: JSON.stringify({ model, messages: [{ role: "user", content: "\uAC11\uBAA9 \uC77C\uAC04\uC778 \uC0AC\uB78C\uC758 \uC131\uACA9\uC744 \uD55C\uAD6D\uC5B4\uB85C 2\uBB38\uC7A5\uC73C\uB85C \uC124\uBA85\uD574 \uC8FC\uC138\uC694." }], max_tokens: 300 }), signal: AbortSignal.timeout(2e4) });
