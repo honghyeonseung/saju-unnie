@@ -690,7 +690,7 @@ var require_reading = __commonJS({
             return { code: "skip" };
           }
           const all = (await geminiModels(env)).filter((m2) => !cooling(m2));
-          const models = [...all.filter((m2) => !/gemma/i.test(m2)).slice(0, 4), ...all.filter((m2) => /gemma/i.test(m2)).sort((a, b) => gemmaSize(b) - gemmaSize(a)).slice(0, 3)];
+          const models = [...all.filter((m2) => !/gemma/i.test(m2)).slice(0, 4), ...all.filter((m2) => /gemma/i.test(m2)).sort((a, b) => (/-a\d+b/i.test(b) ? 1 : 0) - (/-a\d+b/i.test(a) ? 1 : 0) || gemmaSize(b) - gemmaSize(a)).slice(0, 3)];
           let code = "upstream_error";
           for (const model of models) {
             const ask = (gc) => gfetch(env, `/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
