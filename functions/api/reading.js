@@ -819,6 +819,27 @@ var require_reading = __commonJS({
       const url = new URL(request.url);
       if (!url.searchParams.has("check")) return json({ ok: true }, 200);
       const colo = request.cf && request.cf.colo || null;
+      if (url.searchParams.get("check") === "gemma" && env.GEMINI_API_KEY) {
+        const out = { tries: [] };
+        const variants = { none: {}, minimal: { thinkingConfig: { thinkingLevel: "minimal" } }, low: { thinkingConfig: { thinkingLevel: "low" } }, budget0: { thinkingConfig: { thinkingBudget: 0 } }, noThoughts: { thinkingConfig: { includeThoughts: false } } };
+        for (const [name, extra] of Object.entries(variants)) {
+          const t1 = Date.now();
+          try {
+            const res = await gfetch(env, "/v1beta/models/gemma-4-26b-a4b-it:generateContent", {
+              method: "POST",
+              headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
+              body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "\uAC11\uBAA9 \uC77C\uAC04\uC778 \uC0AC\uB78C\uC758 \uC131\uACA9\uC744 \uD55C\uAD6D\uC5B4\uB85C 2\uBB38\uC7A5\uC73C\uB85C \uC124\uBA85\uD574 \uC8FC\uC138\uC694." }] }], generationConfig: { maxOutputTokens: 800, ...extra } }),
+              signal: AbortSignal.timeout(3e4)
+            });
+            const j = await res.json().catch(() => ({}));
+            const parts = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || [];
+            out.tries.push({ name, status: res.status, ms: Date.now() - t1, parts: parts.map((x) => ({ thought: !!x.thought, text: String(x.text || "").slice(0, 160) })), err: j.error && j.error.message && j.error.message.slice(0, 120) });
+          } catch (e) {
+            out.tries.push({ name, ms: Date.now() - t1, error: String(e).slice(0, 120) });
+          }
+        }
+        return new Response(JSON.stringify(out, null, 2), { headers: { "content-type": "application/json; charset=utf-8" } });
+      }
       if (url.searchParams.get("check") === "gemini" && env.GEMINI_API_KEY) {
         const out = { colo, relay: !!env.GEMINI_RELAY, list_ms: 0, models: [], tries: [] };
         const t0 = Date.now();
