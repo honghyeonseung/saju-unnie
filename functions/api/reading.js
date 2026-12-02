@@ -700,8 +700,10 @@ var require_reading = __commonJS({
             });
             const base = { maxOutputTokens: maxTokens + 4e3, temperature: 0.9 };
             let res;
-            if (/gemma/i.test(model)) res = await ask(base);
-            else {
+            if (/gemma/i.test(model)) {
+              res = await ask({ ...base, thinkingConfig: { thinkingLevel: "minimal" } });
+              if (res.status === 400) res = await ask(base);
+            } else {
               res = await ask({ ...base, thinkingConfig: { thinkingLevel: "low" } });
               if (res.status === 400) res = await ask({ ...base, thinkingConfig: { thinkingBudget: 512 } });
               if (res.status === 400) res = await ask(base);
