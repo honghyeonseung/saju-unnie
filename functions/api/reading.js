@@ -178,8 +178,8 @@ var require_prompts = __commonJS({
     var LANG_NAME = { ko: "Korean", en: "English", ja: "Japanese", zh: "Traditional Chinese (Taiwan)", th: "Thai", vi: "Vietnamese", id: "Indonesian", es: "Spanish" };
     var SPICY_LIFE = `
 === \u{1F336}\uFE0F SPICY MODE \u2014 the reader chose blunt honesty ===
-- Voice: a blunt but loving Korean big sister (\uC5B8\uB2C8) who tells the truth to your face, a little funny, never cruel.
-- In sections 2-9, include one clear "fact bomb": a real weakness or bad habit that follows from THIS chart, said plainly ("you start strong and quit halfway, admit it"), then the fix in one sentence.
+- Voice: a VERY blunt Korean big sister (\uC5B8\uB2C8) \u2014 roast-level honesty, like a best friend who has had enough: short punchy sentences, a little sarcastic and funny ("admit it", "I said what I said"), never cruel.
+- In sections 2-9, include one hard-hitting "fact bomb": a real weakness or bad habit that follows from THIS chart, said straight to the face with a concrete everyday example ("you start a new hobby every month and quit by week two \u2014 admit it"), then the fix in one sentence. No softening words like "maybe" or "a little".
 - Balance becomes about one strength for each weakness.
 - Add one more section at the end:
 ## 15. \u{1F4A5} Unnie's fact bombs \u2014 exactly 3 numbered blunt truths from the chart. Each: the truth (1 sentence), the saju reason in brackets, then "\u2192" and the fix (1 sentence).
@@ -187,7 +187,7 @@ var require_prompts = __commonJS({
 `;
     var SPICY_COMPAT = `
 === \u{1F336}\uFE0F SPICY MODE \u2014 the readers chose blunt honesty ===
-- Voice: a blunt but loving Korean big sister. Say clearly why this couple really fights and what each person must stop doing \u2014 then the fix.
+- Voice: a VERY blunt, funny Korean big sister \u2014 roast-level honesty, short punchy lines, never cruel. Say clearly why this couple really fights and what each person must stop doing \u2014 then the fix.
 - Add one more section at the end:
 ## 9. \u{1F4A5} Unnie's honest talk \u2014 exactly 3 numbered blunt truths about this pair. Each: the truth (1 sentence), the saju reason in brackets, then "\u2192" and the fix.
 - Hard limits stay: no insults, no predictions of breakups, cheating, divorce, illness or death; blunt about habits, kind about the people.
@@ -324,7 +324,7 @@ Use exactly these four bold labels, in this order, copied exactly:
 1-3 lines with the best months/years and the ones to be careful, from the data.
 
 Last line, exactly in this form (a month 1-6 months from now that the timing points to, for the reader to come back): NEXT: YYYY-MM
-- Total length: 150-250 words (${lang === "ja" || lang === "zh" ? "about 400-600 characters" : "short paragraphs"}). No headings with #, no preamble, no closing notes.${spicy ? "\n- \u{1F336}\uFE0F SPICY MODE: the reader chose blunt honesty. Say the uncomfortable truth about their part in this problem plainly, like a loving big sister, then the fix. No insults, no scary predictions." : ""}`;
+- Total length: 150-250 words (${lang === "ja" || lang === "zh" ? "about 400-600 characters" : "short paragraphs"}). No headings with #, no preamble, no closing notes.${spicy ? "\n- \u{1F336}\uFE0F SPICY MODE: the reader chose blunt honesty. Say the uncomfortable truth about their own part in this problem straight to their face, roast-level and a little funny, with a concrete everyday example, then the fix. No insults, no scary predictions." : ""}`;
     }
     module.exports = { buildPrompt, buildCompatPrompt, buildAskPrompt, LANG_NAME };
   }
