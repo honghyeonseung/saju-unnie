@@ -493,13 +493,27 @@ var require_reading = __commonJS({
       if (!await countVisitor(env, request)) return json({ code: "daily_limit" }, 429);
       const order = (env.PROVIDERS || "gemini,groq,workers-ai,anthropic").split(",").map((x) => x.trim());
       let lastCode = "not_configured";
+      const dbg = new URL(request.url).searchParams.has("debug") ? [] : null;
       for (const p2 of order) {
-        const r = await callProvider(p2, env, prompt, maxTokens, null, lang, hctx);
+        let r;
+        try {
+          r = await callProvider(p2, env, prompt, maxTokens, dbg, lang, hctx);
+        } catch (e) {
+          r = { code: "upstream_error" };
+          if (dbg) dbg.push({ p: p2, crash: String(e && e.stack || e).slice(0, 300) });
+        }
+        if (dbg && r.stream) {
+          r.stream.cancel().catch(() => {
+          });
+          dbg.push({ p: p2, would_answer: true });
+          return json({ log: dbg }, 200);
+        }
         if (r.stream) r.stream = await primed(r.stream);
         if (!r.stream && !r.code) r.code = "empty";
         if (r.stream) return new Response(r.stream, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-provider": p2 } });
         if (r.code !== "skip") lastCode = r.code;
       }
+      if (dbg) return json({ log: dbg, lastCode }, 200);
       return json({ code: lastCode === "quota" ? "rate_limited" : lastCode }, lastCode === "quota" ? 429 : 502);
     }
     async function primed(stream, waitMs = 25e3) {
