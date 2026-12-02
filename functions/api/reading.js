@@ -821,6 +821,21 @@ var require_reading = __commonJS({
       const url = new URL(request.url);
       if (!url.searchParams.has("check")) return json({ ok: true }, 200);
       const colo = request.cf && request.cf.colo || null;
+      if (url.searchParams.get("check") === "groq") {
+        if (!env.GROQ_API_KEY) return json({ groq: "no GROQ_API_KEY" }, 200);
+        const out = { tries: [] };
+        for (const model of (env.GROQ_MODELS || "openai/gpt-oss-120b,qwen/qwen3.8-27b,llama-3.3-70b-versatile,meta-llama/llama-4-scout-17b-16e-instruct").split(",")) {
+          const t1 = Date.now();
+          try {
+            const res = await fetch("https://api.groq.com/openai/v1/chat/completions", { method: "POST", headers: { authorization: `Bearer ${env.GROQ_API_KEY}`, "content-type": "application/json" }, body: JSON.stringify({ model, messages: [{ role: "user", content: "\uAC11\uBAA9 \uC77C\uAC04\uC778 \uC0AC\uB78C\uC758 \uC131\uACA9\uC744 \uD55C\uAD6D\uC5B4\uB85C 2\uBB38\uC7A5\uC73C\uB85C \uC124\uBA85\uD574 \uC8FC\uC138\uC694." }], max_tokens: 300 }), signal: AbortSignal.timeout(2e4) });
+            const j = await res.json().catch(() => ({}));
+            out.tries.push({ model, status: res.status, ms: Date.now() - t1, text: String(j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content || j.error && j.error.message || "").slice(0, 200) });
+          } catch (e) {
+            out.tries.push({ model, error: String(e).slice(0, 120) });
+          }
+        }
+        return new Response(JSON.stringify(out, null, 2), { headers: { "content-type": "application/json; charset=utf-8" } });
+      }
       if (url.searchParams.get("check") === "gemma" && env.GEMINI_API_KEY) {
         const out = { tries: [] };
         const variants = { none: {}, minimal: { thinkingConfig: { thinkingLevel: "minimal" } }, low: { thinkingConfig: { thinkingLevel: "low" } }, budget0: { thinkingConfig: { thinkingBudget: 0 } }, noThoughts: { thinkingConfig: { includeThoughts: false } } };
