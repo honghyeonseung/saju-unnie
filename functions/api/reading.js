@@ -635,7 +635,7 @@ var require_reading = __commonJS({
       return fetch("https://generativelanguage.googleapis.com" + path, init);
     }
     var geminiCache = null;
-    var GEMINI_SKIP = /(transcribe|banana|omni|customtools|gemini-4-)/i;
+    var GEMINI_SKIP = /(transcribe|banana|omni|customtools|gemini-4-|gemini-2\.)/i;
     async function geminiModels(env, wide) {
       if (env.GEMINI_MODEL) return env.GEMINI_MODEL.split(",").map((x) => x.trim());
       if (geminiCache && Date.now() - geminiCache.t < 6 * 36e5) return wide ? geminiCache.list : geminiCache.list.filter((n) => !GEMINI_SKIP.test(n));
@@ -691,7 +691,8 @@ var require_reading = __commonJS({
             return { code: "skip" };
           }
           const all = (await geminiModels(env)).filter((m2) => !cooling(m2));
-          const models = [...all.filter((m2) => !/gemma/i.test(m2)).slice(0, 4), ...all.filter((m2) => /gemma/i.test(m2)).sort((a, b) => (/-a\d+b/i.test(b) ? 1 : 0) - (/-a\d+b/i.test(a) ? 1 : 0) || gemmaSize(b) - gemmaSize(a)).slice(0, 3)];
+          const rank = (m2) => /gemma/i.test(m2) ? 2 : /pro/i.test(m2) ? 3 : /lite/i.test(m2) ? 1 : 0;
+          const models = all.slice().sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? (/-a\d+b/i.test(b) ? 1 : 0) - (/-a\d+b/i.test(a) ? 1 : 0) || gemmaSize(b) - gemmaSize(a) : 0) || all.indexOf(a) - all.indexOf(b)).slice(0, 12);
           let code = "upstream_error";
           for (const model of models) {
             const ask = (gc) => gfetch(env, `/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
@@ -727,6 +728,7 @@ var require_reading = __commonJS({
               code = "quota";
               if (/per.?day|daily|PerDay/i.test(full)) cool(model);
             }
+            if (res.status === 503) cooled.set(model, Date.now() + 5 * 6e4);
             if (res.status === 401 || res.status === 403) return { code: "upstream_error" };
           }
           return { code };
