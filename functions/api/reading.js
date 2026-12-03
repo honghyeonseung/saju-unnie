@@ -635,9 +635,10 @@ var require_reading = __commonJS({
       return fetch("https://generativelanguage.googleapis.com" + path, init);
     }
     var geminiCache = null;
-    async function geminiModels(env) {
+    var GEMINI_SKIP = /(transcribe|banana|omni|customtools|gemini-4-)/i;
+    async function geminiModels(env, wide) {
       if (env.GEMINI_MODEL) return env.GEMINI_MODEL.split(",").map((x) => x.trim());
-      if (geminiCache && Date.now() - geminiCache.t < 6 * 36e5) return geminiCache.list;
+      if (geminiCache && Date.now() - geminiCache.t < 6 * 36e5) return wide ? geminiCache.list : geminiCache.list.filter((n) => !GEMINI_SKIP.test(n));
       let names = [];
       try {
         const r = await gfetch(env, "/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": env.GEMINI_API_KEY }, signal: AbortSignal.timeout(8e3) });
@@ -654,7 +655,7 @@ var require_reading = __commonJS({
       let list = names.filter((n) => /gemini|gemma/i.test(n) && !bad.test(n) && !/latest/i.test(n)).sort((a, b) => fam(a) - fam(b) || ver(b) - ver(a) || (/preview|exp/i.test(a) ? 1 : 0) - (/preview|exp/i.test(b) ? 1 : 0));
       if (!list.length) list = ["gemini-flash-latest", "gemini-flash-lite-latest"];
       geminiCache = { t: Date.now(), list };
-      return list;
+      return wide ? list : list.filter((n) => !GEMINI_SKIP.test(n));
     }
     var cooled = /* @__PURE__ */ new Map();
     function nextResetMs() {
@@ -821,6 +822,22 @@ var require_reading = __commonJS({
       const url = new URL(request.url);
       if (!url.searchParams.has("check")) return json({ ok: true }, 200);
       const colo = request.cf && request.cf.colo || null;
+      if (url.searchParams.get("check") === "gemini-all" && env.GEMINI_API_KEY) {
+        geminiCache = null;
+        const models = await geminiModels(env, true);
+        const tries = await Promise.all(models.map(async (model) => {
+          const t1 = Date.now();
+          try {
+            const res = await gfetch(env, `/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: '\uD55C\uAD6D\uC5B4\uB85C "\uC548\uB155\uD558\uC138\uC694"\uB77C\uACE0\uB9CC \uB2F5\uD558\uC138\uC694.' }] }], generationConfig: { maxOutputTokens: 200 } }), signal: AbortSignal.timeout(2e4) });
+            const j = await res.json().catch(() => ({}));
+            const text = j.candidates && j.candidates[0] && j.candidates[0].content && (j.candidates[0].content.parts || []).filter((x) => !x.thought).map((x) => x.text || "").join("") || "";
+            return { model, status: res.status, ms: Date.now() - t1, text: text.slice(0, 40), err: j.error && String(j.error.message).slice(0, 90) };
+          } catch (e) {
+            return { model, ms: Date.now() - t1, err: String(e).slice(0, 90) };
+          }
+        }));
+        return new Response(JSON.stringify({ tries }, null, 1), { headers: { "content-type": "application/json; charset=utf-8" } });
+      }
       if (url.searchParams.get("check") === "groq") {
         if (!env.GROQ_API_KEY) return json({ groq: "no GROQ_API_KEY" }, 200);
         const out = { tries: [] };
