@@ -695,11 +695,22 @@ var require_reading = __commonJS({
           const models = all.slice().sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? (/-a\d+b/i.test(b) ? 1 : 0) - (/-a\d+b/i.test(a) ? 1 : 0) || gemmaSize(b) - gemmaSize(a) : 0) || all.indexOf(a) - all.indexOf(b)).slice(0, 12);
           let code = "upstream_error";
           for (const model of models) {
-            const ask = (gc) => gfetch(env, `/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
-              method: "POST",
-              headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
-              body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: gc })
-            });
+            const ask = async (gc) => {
+              const ac = new AbortController();
+              const t = setTimeout(() => ac.abort(), 1e4);
+              try {
+                return await gfetch(env, `/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
+                  method: "POST",
+                  headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
+                  body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: gc }),
+                  signal: ac.signal
+                });
+              } catch (e) {
+                return { ok: false, status: 504, text: async () => "no answer within 10s" };
+              } finally {
+                clearTimeout(t);
+              }
+            };
             const base = { maxOutputTokens: maxTokens + 4e3, temperature: 0.9 };
             let res;
             if (/gemma/i.test(model)) {
@@ -728,7 +739,7 @@ var require_reading = __commonJS({
               code = "quota";
               if (/per.?day|daily|PerDay/i.test(full)) cool(model);
             }
-            if (res.status === 503) cooled.set(model, Date.now() + 5 * 6e4);
+            if (res.status === 503 || res.status === 504) cooled.set(model, Date.now() + 5 * 6e4);
             if (res.status === 401 || res.status === 403) return { code: "upstream_error" };
           }
           return { code };
