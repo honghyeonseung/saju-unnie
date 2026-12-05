@@ -1,0 +1,13 @@
+# Local secrets — never commit
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+
+# Wrangler / Node local files
+.wrangler/
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db

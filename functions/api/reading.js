@@ -437,6 +437,25 @@ var require_reading = __commonJS({
     function isChart(d) {
       return d && typeof d === "object" && d.pillars && typeof d.day_pillar === "string" && d.day_pillar.length === 2;
     }
+    var CHART_MAX_JSON = 6e3;
+    function tidyChart(v, depth = 0) {
+      if (typeof v === "string") return v.replace(/[\u0000-\u001f`<>]/g, " ").slice(0, 200);
+      if (typeof v === "number") return Number.isFinite(v) ? v : 0;
+      if (typeof v === "boolean" || v === null) return v;
+      if (depth >= 5) return null;
+      if (Array.isArray(v)) return v.slice(0, 16).map((x) => tidyChart(x, depth + 1));
+      if (typeof v === "object") {
+        const out = {};
+        for (const k of Object.keys(v).slice(0, 40)) out[String(k).replace(/[^\w-]/g, "").slice(0, 40)] = tidyChart(v[k], depth + 1);
+        return out;
+      }
+      return null;
+    }
+    function safeChart(d) {
+      if (!isChart(d)) return null;
+      const t = tidyChart(d);
+      return JSON.stringify(t).length <= CHART_MAX_JSON ? t : null;
+    }
     function diagAllowed(env, request) {
       const want = env.DIAG_TOKEN;
       const got = request.headers.get("x-diag-token");
@@ -467,7 +486,8 @@ var require_reading = __commonJS({
         return json({ code: "bad_request" }, 400);
       }
       const lang = LANG_NAME[body.lang] ? body.lang : "en";
-      const p = body.payload || {};
+      const p = body.payload && typeof body.payload === "object" ? body.payload : {};
+      for (const k of ["data", "A", "B"]) if (p[k] !== void 0) p[k] = safeChart(p[k]);
       let prompt, maxTokens, hctx;
       if (body.kind === "life" && isChart(p.data)) {
         p.data.name = cleanName(p.data.name);
