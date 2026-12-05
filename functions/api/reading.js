@@ -437,6 +437,14 @@ var require_reading = __commonJS({
     function isChart(d) {
       return d && typeof d === "object" && d.pillars && typeof d.day_pillar === "string" && d.day_pillar.length === 2;
     }
+    function diagAllowed(env, request) {
+      const want = env.DIAG_TOKEN;
+      const got = request.headers.get("x-diag-token");
+      if (typeof want !== "string" || want.length < 16 || typeof got !== "string" || got.length !== want.length) return false;
+      let diff = 0;
+      for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ got.charCodeAt(i);
+      return diff === 0;
+    }
     async function countVisitor(env, request) {
       if (!env.LIMITS) return true;
       const ip = request.headers.get("cf-connecting-ip") || "x";
@@ -493,7 +501,7 @@ var require_reading = __commonJS({
       if (!await countVisitor(env, request)) return json({ code: "daily_limit" }, 429);
       const order = (env.PROVIDERS || "gemini,groq,workers-ai,anthropic").split(",").map((x) => x.trim());
       let lastCode = "not_configured";
-      const dbg = new URL(request.url).searchParams.has("debug") ? [] : null;
+      const dbg = new URL(request.url).searchParams.has("debug") && diagAllowed(env, request) ? [] : null;
       for (const p2 of order) {
         let r;
         try {
@@ -834,6 +842,7 @@ var require_reading = __commonJS({
     async function onRequestGet2({ request, env }) {
       const url = new URL(request.url);
       if (!url.searchParams.has("check")) return json({ ok: true }, 200);
+      if (!diagAllowed(env, request)) return json({ code: "not_found" }, 404);
       const colo = request.cf && request.cf.colo || null;
       if (url.searchParams.get("check") === "gemini-all" && env.GEMINI_API_KEY) {
         geminiCache = null;
