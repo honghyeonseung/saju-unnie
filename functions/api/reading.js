@@ -446,7 +446,10 @@ var require_reading = __commonJS({
       if (Array.isArray(v)) return v.slice(0, 16).map((x) => tidyChart(x, depth + 1));
       if (typeof v === "object") {
         const out = {};
-        for (const k of Object.keys(v).slice(0, 40)) out[String(k).replace(/[^\w-]/g, "").slice(0, 40)] = tidyChart(v[k], depth + 1);
+        for (const k of Object.keys(v).slice(0, 40)) {
+          if (k.length > 40 || k === "__proto__" || /[\u0000-\u001f`<>]/.test(k)) continue;
+          out[k] = tidyChart(v[k], depth + 1);
+        }
         return out;
       }
       return null;
