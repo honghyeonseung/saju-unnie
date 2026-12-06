@@ -17,3 +17,8 @@ hint = "enam"
 [[services]]
 binding = "GEMINI_RELAY"
 service = "saju-gemini-relay"
+
+# Per-visitor daily AI reading limit (functions/api/reading.js countVisitor; DAILY_LIMIT default 5)
+[[kv_namespaces]]
+binding = "LIMITS"
+id = "e8820ac043d747c18e0f4657691fc37c"
