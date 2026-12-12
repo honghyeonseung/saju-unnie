@@ -32,8 +32,8 @@ description: 사장님의 모든 요청에 사용한다. 클로드·챗GPT(Codex
 작업 환경에 따라 쓸 수 있는 팀원이 다르다. 시작할 때 확인한다.
 
 - **내 컴퓨터 세션**
-  - GPT: `codex --version`이 되면 사용. 호출은 `codex exec "지시"`.
-  - 제미나이: `agy --version`이 되면 사용. 비대화형 호출 형식은 team-notes.md에 적힌 것을 쓰고, 없으면 `agy --help`로 확인해 적어 둔다.
+  - GPT: `codex --version`이 되면 사용. 호출은 `codex exec --skip-git-repo-check "지시"`(git 저장소가 아닌 폴더에서 필요). 기본은 읽기 전용이라, 파일을 만들게 할 때만 `--sandbox workspace-write`를 붙여 작업 폴더 안에서만 쓰게 한다.
+  - 제미나이: `agy --version`이 되면 사용. 호출은 `agy -p "지시"`. 자세한 옵션은 team-notes.md를 참고하고, 없으면 `agy --help`로 확인해 적어 둔다.
 - **클라우드 세션** (사장님 PC의 codex·agy는 부를 수 없음)
   - 제미나이: Gemini API(generativelanguage.googleapis.com)가 연결돼 있으면 사용. 키는 프록시가 넣어 주므로 더미 값을 쓴다. 최신 모델은 models 목록에서 고른다.
   - GPT: 직접 연결이 없으면 빠진다. 연결된 이미지·영상 생성 도구 안에 GPT 계열 모델이 있으면 그것으로 대신한다.
