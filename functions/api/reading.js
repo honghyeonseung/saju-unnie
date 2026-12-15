@@ -722,7 +722,7 @@ var require_reading = __commonJS({
             return { code: "skip" };
           }
           const all = (await geminiModels(env)).filter((m2) => !cooling(m2));
-          const rank = (m2) => /gemma/i.test(m2) ? 2 : /pro/i.test(m2) ? 3 : /lite/i.test(m2) ? 1 : 0;
+          const rank = (m2) => /gemma/i.test(m2) ? 2 : /pro/i.test(m2) ? 3 : /lite/i.test(m2) ? 0 : 1;
           const models = all.slice().sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? (/-a\d+b/i.test(b) ? 1 : 0) - (/-a\d+b/i.test(a) ? 1 : 0) || gemmaSize(b) - gemmaSize(a) : 0) || all.indexOf(a) - all.indexOf(b)).slice(0, 12);
           let code = "upstream_error";
           for (const model of models) {
